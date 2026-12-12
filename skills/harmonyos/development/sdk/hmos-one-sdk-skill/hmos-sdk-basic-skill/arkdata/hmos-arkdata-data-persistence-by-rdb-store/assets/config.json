@@ -1,0 +1,92 @@
+{
+  "database": {
+    "name": "RdbTest.db",
+    "securityLevel": "S3",
+    "encrypt": false,
+    "customDir": "",
+    "isReadOnly": false,
+    "tokenizer": "ICU_TOKENIZER"
+  },
+  "table": {
+    "name": "EMPLOYEE",
+    "columns": [
+      {
+        "name": "ID",
+        "type": "INTEGER PRIMARY KEY AUTOINCREMENT",
+        "nullable": false
+      },
+      {
+        "name": "NAME",
+        "type": "TEXT",
+        "nullable": false
+      },
+      {
+        "name": "AGE",
+        "type": "INTEGER",
+        "nullable": true
+      },
+      {
+        "name": "SALARY",
+        "type": "REAL",
+        "nullable": true
+      },
+      {
+        "name": "CODES",
+        "type": "BLOB",
+        "nullable": true
+      },
+      {
+        "name": "IDENTITY",
+        "type": "UNLIMITED INT",
+        "nullable": true
+      }
+    ],
+    "indexes": [
+      "CREATE INDEX IF NOT EXISTS idx_employee_name ON EMPLOYEE(NAME)",
+      "CREATE INDEX IF NOT EXISTS idx_employee_age ON EMPLOYEE(AGE)"
+    ]
+  },
+  "versionManagement": {
+    "currentVersion": 3,
+    "upgradeScripts": [
+      {
+        "fromVersion": 0,
+        "toVersion": 1,
+        "script": "CREATE TABLE IF NOT EXISTS EMPLOYEE (ID INTEGER PRIMARY KEY AUTOINCREMENT, NAME TEXT NOT NULL, AGE INTEGER, SALARY REAL, CODES BLOB, ADDRESS TEXT)"
+      },
+      {
+        "fromVersion": 1,
+        "toVersion": 2,
+        "script": "ALTER TABLE EMPLOYEE ADD COLUMN IDENTITY UNLIMITED INT"
+      },
+      {
+        "fromVersion": 2,
+        "toVersion": 3,
+        "script": "ALTER TABLE EMPLOYEE DROP COLUMN ADDRESS; PRAGMA user_version = 3"
+      }
+    ]
+  },
+  "backup": {
+    "autoBackup": false,
+    "backupInterval": 86400,
+    "maxBackupCount": 5,
+    "backupPrefix": "AutoBackup_"
+  },
+  "transaction": {
+    "defaultType": "DEFERRED",
+    "maxRetryCount": 3,
+    "retryDelay": 100
+  },
+  "performance": {
+    "maxQueryRecords": 5000,
+    "maxDataSize": 2097152,
+    "useTaskPool": true,
+    "queryTimeout": 30000
+  },
+  "logging": {
+    "enabled": true,
+    "level": "INFO",
+    "domain": "0x0000",
+    "tag": "RdbPersistence"
+  }
+}

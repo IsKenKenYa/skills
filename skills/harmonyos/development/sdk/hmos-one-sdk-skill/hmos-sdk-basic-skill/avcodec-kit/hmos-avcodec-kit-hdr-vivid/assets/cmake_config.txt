@@ -1,0 +1,42 @@
+# CMake配置示例 - HDR Vivid视频播放
+
+cmake_minimum_required(VERSION 3.10)
+project(hdr_vivid_video_player)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+# 添加可执行目标
+add_executable(hdr_vivid_player_surface assets/hdr_vivid_player_surface.cpp)
+add_executable(hdr_vivid_player_buffer assets/hdr_vivid_player_buffer.cpp)
+
+# Surface模式依赖库配置
+target_link_libraries(hdr_vivid_player_surface PUBLIC 
+    libnative_media_codecbase.so
+    libnative_media_avdemuxer.so
+    libnative_media_avsource.so
+    libnative_media_core.so
+    libnative_media_vdec.so
+)
+
+# Buffer模式依赖库配置（额外需要libnative_buffer.so）
+target_link_libraries(hdr_vivid_player_buffer PUBLIC 
+    libnative_media_codecbase.so
+    libnative_media_avdemuxer.so
+    libnative_media_avsource.so
+    libnative_media_core.so
+    libnative_media_vdec.so
+    libnative_buffer.so
+)
+
+# 包含路径配置（根据实际SDK路径调整）
+# target_include_directories(hdr_vivid_player_surface PUBLIC ${OHOS_SDK_PATH}/native/sysroot/usr/include)
+# target_include_directories(hdr_vivid_player_buffer PUBLIC ${OHOS_SDK_PATH}/native/sysroot/usr/include)
+
+# 编译选项
+target_compile_options(hdr_vivid_player_surface PRIVATE -Wall -Wextra)
+target_compile_options(hdr_vivid_player_buffer PRIVATE -Wall -Wextra)
+
+# 链接选项
+target_link_options(hdr_vivid_player_surface PRIVATE -Wl,--as-needed)
+target_link_options(hdr_vivid_player_buffer PRIVATE -Wl,--as-needed)

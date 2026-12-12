@@ -5,7 +5,7 @@ description: 在 Compose Android 中使用 NavigationEvent（androidx.navigation
 license: Complete terms in LICENSE.txt
 metadata:
   author: Google LLC
-  last-updated: '2026-11-12'
+  last-updated: '2026-11-25'
   keywords:
   - Android
   - Navigation Event

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""parse_scan_report.py — 解析扫描技能（hmos-arkts-napi-side-effect-checker）的产出，
+"""parse_scan_report.py — 解析本技能阶段 1 扫描产出（R-01/R-02 报告或 prescan --deep 底稿），
 生成「NAPI 加载期副作用」整改工作清单，并可驱动整改引擎逐条执行。
 
-本脚本是整改技能的输入端：**消费扫描结果，不做扫描**。
+本脚本是端到端技能的阶段 2 输入端：**消费阶段 1 扫描结果，不做扫描**。
 
-覆盖两类问题（与扫描技能 rulebook 术语一致）：
+覆盖两类问题（与 rulebook 术语一致）：
 
 - 类别1：注册函数违规业务逻辑（耗时）→ 引擎 E（apply_init_extraction.py）：
   注册回调内业务动作迁到显式导出 init() 接口（Init 只留函数映射）。
@@ -13,7 +13,7 @@
 
 支持的输入格式（自动识别，可多文件混合）：
 
-1. 扫描技能最终报告（rulebook §3.10 模板，R-01/R-02 格式）：
+1. 阶段 1 扫描最终报告（rulebook §3.10 模板，R-01/R-02 格式）：
      【类别1：注册函数违规业务逻辑（耗时）】 / 【类别2：加载期重初始化】
      问题 #n
      📍 <文件路径>:<行号或行号范围>
@@ -22,7 +22,7 @@
      💡 <整改建议（白话）>
    → 提取问题编号、类别、文件、行号、片段 → 引擎路由
 
-2. 扫描技能 prescan.py 输出（markdown）：
+2. 阶段 1 扫描 prescan.py 输出（markdown）：
    - 形态A 候选段（类别2）：
        ## 形态A 候选（…）
        ### <文件>
@@ -91,7 +91,7 @@ VAR_NULLCHECK_RE = re.compile(r'([A-Za-z_]\w*)\s*==\s*(?:nullptr|NULL)\s*\)')
 
 
 def parse_r02_report(text, source_name, entries):
-    """解析扫描技能最终报告的【类别1】/【类别2】段。"""
+    """解析阶段 1 扫描最终报告的【类别1】/【类别2】段。"""
     lines = text.split("\n")
     cur_cat = None
     cur = None
@@ -306,7 +306,7 @@ def run_engine(item, args):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("inputs", nargs="*",
-                    help="扫描技能产出文件（最终报告 / prescan 输出，.md/.txt）")
+                    help="阶段 1 扫描产出文件（最终报告 / prescan 输出，.md/.txt）")
     ap.add_argument("--target", action="append", default=[],
                     help="直接整改目标 文件:行号[:变量名]（可多次；走引擎 L）")
     ap.add_argument("--json", action="store_true")
@@ -367,7 +367,7 @@ def main():
 
     n_auto = sum(1 for w in deduped if w["mode"] == "AUTO")
     n_manual = sum(1 for w in deduped if w["mode"] == "MANUAL")
-    print("## NAPI 加载期副作用整改 — 工作清单（来自扫描技能产出）")
+    print("## NAPI 加载期副作用整改 — 工作清单（来自阶段 1 扫描产出）")
     print()
     print("- 输入：%s" % ("、".join(args.inputs) if args.inputs else "--target 直连"))
     print("- 条目：AUTO（可引擎整改）× %d、MANUAL（人工整改）× %d" % (n_auto, n_manual))

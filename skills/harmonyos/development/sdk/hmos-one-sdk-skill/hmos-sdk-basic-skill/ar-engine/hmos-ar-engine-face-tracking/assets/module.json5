@@ -1,0 +1,93 @@
+{
+  "module": {
+    "name": "entry",
+    "type": "entry",
+    "description": "$string:module_desc",
+    "mainElement": "EntryAbility",
+    "deviceTypes": [
+      "phone",
+      "tablet",
+      "tv"
+    ],
+    "deliveryWithInstall": true,
+    "installationFree": false,
+    "pages": "$profile:main_pages",
+    "abilities": [
+      {
+        "name": "EntryAbility",
+        "srcEntry": "./ets/entryability/EntryAbility.ets",
+        "description": "$string:EntryAbility_desc",
+        "icon": "$media:icon",
+        "label": "$string:EntryAbility_label",
+        "startWindowIcon": "$media:startIcon",
+        "startWindowBackground": "$color:start_window_background",
+        "exported": true,
+        "skills": [
+          {
+            "entities": [
+              "entity.system.home"
+            ],
+            "actions": [
+              "action.system.home"
+            ]
+          }
+        ]
+      }
+    ],
+    "requestPermissions": [
+      {
+        "name": "ohos.permission.CAMERA",
+        "reason": "$string:camera_reason",
+        "usedScene": {
+          "abilities": [
+            "EntryAbility"
+          ],
+          "when": "inuse"
+        }
+      },
+      {
+        "name": "ohos.permission.ACCELEROMETER",
+        "reason": "$string:accelerometer_reason",
+        "usedScene": {
+          "abilities": [
+            "EntryAbility"
+          ],
+          "when": "inuse"
+        }
+      },
+      {
+        "name": "ohos.permission.GYROSCOPE",
+        "reason": "$string:gyroscope_reason",
+        "usedScene": {
+          "abilities": [
+            "EntryAbility"
+          ],
+          "when": "inuse"
+        }
+      }
+    ]
+  }
+}
+
+/**
+ * 配置说明:
+ * 
+ * 1. 权限声明:
+ *    - ohos.permission.CAMERA: 相机权限(必需)
+ *    - ohos.permission.ACCELEROMETER: 加速计权限(可选,用于感知设备运动状态)
+ *    - ohos.permission.GYROSCOPE: 陀螺仪权限(可选,用于感知设备位姿信息)
+ * 
+ * 2. 设备支持:
+ *    - phone: 手机设备
+ *    - tablet: 平板设备
+ *    - tv: TV设备(从6.1.0(23)开始支持)
+ * 
+ * 3. 权限使用场景:
+ *    - when: "inuse" 表示仅在应用使用期间需要权限
+ *    - abilities: 指定需要权限的Ability
+ * 
+ * 4. 字符串资源:
+ *    - camera_reason: 相机权限说明(需要在string.json中定义)
+ *    - accelerometer_reason: 加速计权限说明
+ *    - gyroscope_reason: 陀螺仪权限说明
+ */

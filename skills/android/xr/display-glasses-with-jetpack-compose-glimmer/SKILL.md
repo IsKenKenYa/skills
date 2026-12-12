@@ -5,7 +5,7 @@ description: 提供使用 Jetpack Compose Glimmer UI 工具包为显示眼镜开
 license: Complete terms in LICENSE.txt
 metadata:
   author: Google LLC
-  last-updated: '2026-11-13'
+  last-updated: '2026-12-04'
   keywords:
   - Jetpack Compose Glimmer
   - display glasses
@@ -33,7 +33,7 @@ metadata:
 - Target `compileSdk` 37 or higher (`compileSdk = 37` or `compileSdk { version
   = release(37) }`).
 - When adding dependencies, follow [Create your first activity for intelligent
-  eyewear](https://developer.android.com/develop/xr/jetpack-xr-sdk/ai-glasses/first-activity) and [Declaring Jetpack Compose Glimmer Dependencies](https://developer.android.com/jetpack/androidx/releases/xr-glimmer) (check `gradle/libs.versions.toml` first; never guess `1.0.0-alpha01`):
+  eyewear](references/android/develop/xr/jetpack-xr-sdk/glasses/first-activity.md) and [Declaring Jetpack Compose Glimmer Dependencies](https://developer.android.com/jetpack/androidx/releases/xr-glimmer) (check `gradle/libs.versions.toml` first; never guess `1.0.0-alpha01`):
   - `androidx.xr.glimmer:glimmer` (`1.0.0-alpha21+` or `libs.androidx.glimmer`)
   - `androidx.xr.glimmer:glimmer-google-fonts` (`1.0.0-alpha21+` or `libs.androidx.glimmer.google.fonts`)
   - `androidx.xr.projected:projected` (`1.0.0-alpha13+` or `libs.androidx.xr.projected` or `libs.androidx.projected`)
@@ -43,7 +43,7 @@ metadata:
 ## 1. Set up dependencies
 
 - **Set up projected activity** : Follow [Create your first activity for
-  intelligent eyewear](https://developer.android.com/develop/xr/jetpack-xr-sdk/ai-glasses/first-activity) and [projectedcontext-source.md](references/projectedcontext-source.md). Set
+  intelligent eyewear](references/android/develop/xr/jetpack-xr-sdk/glasses/first-activity.md) and [projectedcontext-source.md](references/projectedcontext-source.md). Set
   `android:exported="true"` and `android:requiredDisplayCategory` to
   `android.hardware.display.category.XR_PROJECTED` in `AndroidManifest.xml`:
 
@@ -758,4 +758,4 @@ Glimmer: Indirect Pointer](https://developer.android.com/develop/xr/jetpack-xr-s
 
 ## 4. Integrate with system UI
 
-- Follow [Understand notification behavior for intelligent eyewear](https://developer.android.com/develop/xr/jetpack-xr-sdk/ai-glasses/notifications/behavior) and [Start a glasses activity on display glasses from a notification](https://developer.android.com/develop/xr/jetpack-xr-sdk/ai-glasses/notifications/start-activity).
+- Follow [Understand notification behavior for intelligent eyewear](references/android/develop/xr/jetpack-xr-sdk/glasses/notifications/behavior.md) and [Start a glasses activity on display glasses from a notification](references/android/develop/xr/jetpack-xr-sdk/glasses/notifications/start-activity.md).

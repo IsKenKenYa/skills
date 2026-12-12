@@ -6,9 +6,9 @@
 |---|---|---|
 | [trigger.md](trigger.md) | 触发验证：命令式节点诉求应触发，非命令式节点诉求不触发 | 3 |
 | [smoke.md](smoke.md) | 路由验证：开发者描述需求特征，Skill 应路由到正确的 API（BuilderNode/FrameNode/RenderNode） | 2 |
-| [functional.md](functional.md) | 功能验证：骨架生成、代码排障、池管理、预创建场景与文件输入异常处理 | 18 |
+| [functional.md](functional.md) | 功能验证：骨架生成、代码排障、池管理、预创建场景与文件输入异常处理 | 20 |
 
-功能用例按类别覆盖骨架生成 3 例（BuilderNode/FrameNode/RenderNode 各一条，验证创建、build、挂载、NodeContainer 占位、dispose 释放四结构完整性）、排障 11 例（dispose 内存未释放、节点双挂不显示、@Reusable/@ReusableV2 冲突 JSCrash、aboutToDisappear 不触发、冻结态 update 不生效、@Builder 内 Repeat 编译错误、JSON 序列化循环引用 JSCrash、复用事件 reuse/recycle 传递、@Link 状态同步失败、@Consume/@Provide 跨边界隔断）、池管理 1 例（NodePool + NodeItem 架架、动态转移）、预创建场景 1 例（BuilderNode 预创建 + NodeContainer 挂载）、文件输入异常处理 2 例（文件路径不存在、文件不含 ArkUI 组件）。
+功能用例按类别覆盖骨架生成 3 例（BuilderNode/FrameNode/RenderNode 各一条，验证创建、build、挂载、NodeContainer 占位、dispose 释放四结构完整性）、排障 11 例（dispose 内存未释放、节点双挂不显示、@Reusable/@ReusableV2 冲突 JSCrash、aboutToDisappear 不触发、冻结态 update 不生效、@Builder 内 Repeat 编译错误、JSON 序列化循环引用 JSCrash、复用事件 reuse/recycle 传递、@Link 状态同步失败、@Consume/@Provide 跨边界隔断）、池管理 1 例（NodePool + NodeItem 架架、动态转移）、预创建场景 3 例（BuilderNode 预创建 + NodeContainer 挂载；XComponent 预初始化推荐 BuilderNode 但不生成组件骨架、改提供推荐文档；Web 预创建推荐 BuilderNode 但不生成组件骨架、改提供推荐文档）、文件输入异常处理 2 例（文件路径不存在、文件不含 ArkUI 组件）。
 
 排障用例区分 bench 与 functional 两种类型：FUNC-13~FUNC-19 为 bench（代码分析型，提供完整可编译代码片段），FUNC-22~FUNC-28 为 functional（功能验证型，聚焦单项反模式识别）。两类用例的验证标准一致，均要求识别问题根因并给出唯一明确的修复方向；对修复方向唯一且明确的用例（FUNC-22、FUNC-23），额外要求"不应建议任何其他修改"，避免过度报告。
 

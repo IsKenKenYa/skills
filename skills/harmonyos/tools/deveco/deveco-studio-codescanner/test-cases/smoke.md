@@ -31,8 +31,8 @@ codescanner 有哪些命令行参数？默认输出到哪里？
 
 #### 预期输出
 
-**应命中场景**：run-help → 加载 references/cli-spec.md，先确认 command line tools 可用（codescanner -v），再组装完整命令并逐项校验路径存在性（--compileCommandsDir 指向含 compile_commands.json 的目录）
-**禁止命中场景**：不校验工具可用性直接给命令；跳过路径校验
+**应命中场景**：run-help → 加载 references/cli-spec.md，先确认 command line tools 可用（codescanner -v），再组装完整命令并逐项校验路径存在性（--compileCommandsDir 指向含 compile_commands.json 的目录）；需扫 C++ 且未指定扫描范围时走 Step 1.5——默认全项目（项目级 compile_commands.json），项目级缺失时先发起对话确认，不擅自用模块级文件顶替
+**禁止命中场景**：不校验工具可用性直接给命令；跳过路径校验；项目级 compile_commands.json 缺失时未经用户确认就用模块级文件组装命令
 
 ---
 

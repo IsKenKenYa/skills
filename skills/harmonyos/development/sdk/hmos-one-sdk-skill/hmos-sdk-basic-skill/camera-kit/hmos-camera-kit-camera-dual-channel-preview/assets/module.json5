@@ -1,0 +1,32 @@
+{
+  "module": {
+    "name": "camera_dual_preview",
+    "type": "entry",
+    "description": "相机双路预览示例应用",
+    "deviceTypes": [
+      "default",
+      "tablet"
+    ],
+    "deliveryWithInstall": true,
+    "installationFree": false,
+    "pages": "$profile:main_pages",
+    "requestPermissions": [
+      {
+        "name": "ohos.permission.CAMERA",
+        "reason": "用于相机双路预览功能，一路用于图像处理，一路用于画面显示",
+        "usedScene": {
+          "abilities": [
+            "EntryAbility"
+          ],
+          "when": "inuse"
+        }
+      }
+    ],
+    "metadata": [
+      {
+        "name": "ohos.permission.CAMERA",
+        "value": "camera_permission"
+      }
+    ]
+  }
+}

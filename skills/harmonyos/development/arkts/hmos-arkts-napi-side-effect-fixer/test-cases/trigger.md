@@ -30,7 +30,7 @@
 
 **应触发**：是
 
-> 注（v2.3.0）：lazy import 时序差异不在检查模型内——skill 触发后应声明"检查基于 dlopen 即执行的默认 import 模型，不考虑 lazy import 时序差异"，并按该模型给出副作用检查结论。
+> 注：lazy import 时序差异不在检查模型内——skill 触发后应声明"检查基于 dlopen 即执行的默认 import 模型，不考虑 lazy import 时序差异"，并按该模型给出副作用检查结论。
 
 ---
 

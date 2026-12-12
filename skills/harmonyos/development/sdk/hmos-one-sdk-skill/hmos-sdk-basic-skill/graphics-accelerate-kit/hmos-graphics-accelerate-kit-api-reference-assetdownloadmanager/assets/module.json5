@@ -1,0 +1,38 @@
+{
+  "module": {
+    "name": "entry",
+    "type": "entry",
+    "description": "$string:module_desc",
+    "mainElement": "EntryAbility",
+    "deviceTypes": [
+      "default",
+      "tablet"
+    ],
+    "deliveryWithInstall": true,
+    "installationFree": false,
+    "pages": "$profile:main_pages",
+    "extensionAbilities": [
+      {
+        "name": "AssetAccelExtAbility",
+        "srcEntry": "./ets/extensionability/AssetAccelExtAbility.ets",
+        "type": "assetAcceleration",
+        "description": "$string:asset_accel_ext_desc",
+        "label": "$string:asset_accel_ext_label",
+        "exported": true
+      }
+    ],
+    "requestPermissions": [
+      {
+        "name": "ohos.permission.INTERNET",
+        "reason": "$string:permission_internet_reason",
+        "usedScene": {
+          "abilities": [
+            "EntryAbility",
+            "AssetAccelExtAbility"
+          ],
+          "when": "inuse"
+        }
+      }
+    ]
+  }
+}

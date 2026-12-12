@@ -1,0 +1,66 @@
+{
+  "scanFilters": [
+    {
+      "address": "11:22:33:44:AA:BB",
+      "deviceName": "deviceName1",
+      "manufacturerId": 1234,
+      "manufacturerData": "01020304",
+      "manufacturerDataMask": "FFFFFFFF"
+    },
+    {
+      "address": "22:33:44:AB:CD:EF",
+      "deviceName": "deviceName2"
+    },
+    {
+      "manufacturerId": 5678,
+      "manufacturerData": "0A0B0C0D"
+    }
+  ],
+  "scanOptions": {
+    "scanMode": 0,
+    "duration": 30
+  },
+  "scanModeTypes": {
+    "SCAN_MODE_LOW_POWER": 0,
+    "SCAN_MODE_BALANCED": 1
+  },
+  "description": {
+    "filters": "扫描过滤器数组,组间为OR关系,组内为AND关系",
+    "address": "设备地址,格式: '11:22:33:AA:BB:FF'",
+    "deviceName": "设备名称,长度范围[0, 30]",
+    "manufacturerId": "厂商ID,取值范围(0, 65535]",
+    "manufacturerData": "厂商数据,十六进制字符串格式",
+    "manufacturerDataMask": "厂商数据掩码,长度必须与manufacturerData一致",
+    "scanMode": "扫描模式: 0=低功耗, 1=均衡",
+    "duration": "扫描持续时间(秒),范围[10, 60]"
+  },
+  "validation": {
+    "filterRequirements": "至少配置一个过滤条件,否则过滤器无效",
+    "groupLogic": "多个filter之间为OR关系",
+    "fieldLogic": "一个filter内的字段为AND关系",
+    "addressFormat": "MAC地址格式: XX:XX:XX:XX:XX:XX",
+    "nameLength": "设备名称长度: [0, 30]",
+    "manufacturerIdRange": "厂商ID范围: (0, 65535]"
+  },
+  "examples": {
+    "singleFilter": {
+      "address": "11:22:33:44:AA:BB",
+      "deviceName": "MyDevice"
+    },
+    "multiFilters": [
+      {
+        "address": "11:22:33:44:AA:BB",
+        "deviceName": "Device1"
+      },
+      {
+        "address": "22:33:44:AB:CD:EF",
+        "deviceName": "Device2"
+      }
+    ],
+    "manufacturerFilter": {
+      "manufacturerId": 1234,
+      "manufacturerData": "01020304",
+      "manufacturerDataMask": "FFFFFFFF"
+    }
+  }
+}

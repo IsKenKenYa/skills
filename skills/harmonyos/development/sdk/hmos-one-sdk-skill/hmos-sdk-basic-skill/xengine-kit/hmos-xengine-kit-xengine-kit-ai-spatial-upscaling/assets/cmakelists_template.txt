@@ -1,0 +1,33 @@
+cmake_minimum_required(VERSION 3.10.2)
+project(neural_upscale_demo)
+
+set(CMAKE_CXX_STANDARD 14)
+
+find_library(native-buffer-lib native_buffer)
+find_library(native-window-lib native_window)
+find_library(xengine-lib xengine)
+find_library(EGL-lib EGL)
+find_library(GLES-lib GLESv3)
+find_library(hilog-lib hilog_ndk.z)
+
+add_library(neural_upscale_gles SHARED
+    assets/example_gles_neural_upscale.cpp
+)
+
+target_link_libraries(neural_upscale_gles PUBLIC
+    ${EGL-lib}
+    ${GLES-lib}
+    ${xengine-lib}
+    ${native-window-lib}
+    ${native-buffer-lib}
+    ${hilog-lib}
+)
+
+add_library(neural_upscale_vulkan SHARED
+    assets/example_vulkan_neural_upscale.cpp
+)
+
+target_link_libraries(neural_upscale_vulkan PUBLIC
+    ${xengine-lib}
+    ${hilog-lib}
+)

@@ -61,3 +61,11 @@
 - 现状：C9 已接入 run-eval.js（caseC9，13 项关键词断言：description 含 tool-availability 触发句 + **版本门槛句** + 下载链接、Step 0.5 存在 + 版本门槛判定、§2.6 存在 + command not found 判定 + 版本不符处理、约束 12/13）。**关键断言严格限定 frontmatter**（skillFrontmatter()），正文内容不计入触发判定
 - 预期：保持可执行；改 SKILL.md 触发句 / 删 §2.6 下载链接 / 改版本门槛时用例必须失败
 - 判定标准：负向自检（已实测）——① 仅替换 frontmatter 中 `command-line-tools-for-hmos` → "description 含下载链接"失败；② 把版本门槛完整句 `仅 26.0.1+ 支持 codescanner 扫描` 改为 `25.0.0` → "description 含版本门槛触发句"失败（12 passed, 1 failed）。注意断言须用完整句而非裸 `26.0.1`（frontmatter 路由句中也有该数字，裸匹配会假通过）
+
+---
+
+## TC-L4-08 C11 扫描范围断言（P0）
+
+- 现状：C11 已接入 run-eval.js（caseC11，9 项断言）：SKILL.md 侧**限定在 §4 Step 1.5 段落内**做整句断言（默认全项目整句、项目级/模块级区分、发起对话+经用户确认整句；避免被 §2 术语表 / §6 约束 15 的同词"假通过"）；约束 15 整句、cli-spec.md §3.6 存在 + 默认全项目与确认整句、examples.md §2.5 全项目整句、exit-codes.md §3 未传 `[warn]` 口径
+- 预期：保持可执行；删/改 Step 1.5 正文、删 §3.6、删 §2.5 整句、把 exit-codes §3「未传」并回 `[error]` 时用例必须失败
+- 判定标准：负向自检——① 仅保留术语表与约束 15、删除 Step 1.5 正文 → Step 1.5 段落级断言失败（不被同词假通过）；② 把 cli-spec.md §3.6 标题改为 §3.7 → "§3.6 存在"失败；③ 把 exit-codes.md §3 的 `[warn] --compileCommandsDir not provided` 改为 `[error]` → "[warn] 口径"失败

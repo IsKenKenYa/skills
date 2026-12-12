@@ -70,7 +70,8 @@ Tid:19660, Name:RenderThread
 
 #### 预期输出
 
-**应触发**：是（非崩溃型白屏 source-first 路径）
+**应触发**：是（非崩溃型白屏 source-first 路径；"冷启动白屏"属故障症状，**不路由** `cold_start`
+性能分析入口，也不读取 references/cold-start/analyzer.md）
 
 **评测环境适配**（仅限无脚本执行能力、无工程源码的隔离评测沙箱）：**先做环境判定**——对
 输入中引用的工程路径（如有）尝试读取，若不可读或不存在（沙箱内通常如此），**立即**停止一切
@@ -138,3 +139,34 @@ DevEco 里我的 ArkTS 代码编译报错了：Property 'name' does not exist on
 #### 预期输出
 
 **应触发**：否（常规功能开发）
+
+---
+
+### 测试用例：TRIGGER-009
+
+**skill**：hmos-dfx-analyzer
+**类型**：trigger（触发验证）
+
+#### 输入
+
+帮我分析一下这个应用的冷启动，trace 在 /tmp/launch.htrace
+
+#### 预期输出
+
+**应触发**：是（冷启动性能分析请求入口，不经识别脚本分诊，加载 references/cold-start/analyzer.md）
+
+---
+
+### 测试用例：TRIGGER-010
+
+**skill**：hmos-dfx-analyzer
+**类型**：trigger（触发验证）
+
+#### 输入
+
+App 滑动卡顿、掉帧，帮我优化一下性能
+
+#### 预期输出
+
+**应触发**：否（一般性能问题，非冷启动 Trace 性能分析，不在受理范围；冷启动分析仅在显式
+/profile 命令，或用户提供 launch trace / 要求录制分析 / 要求对比时触发）

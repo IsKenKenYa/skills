@@ -1,0 +1,74 @@
+{
+  "database": {
+    "name": "RdbTest.db",
+    "securityLevel": "S3",
+    "encrypt": false,
+    "isReadOnly": false,
+    "customDir": "",
+    "tokenizer": "ICU_TOKENIZER"
+  },
+  "tables": [
+    {
+      "name": "EMPLOYEE",
+      "columns": [
+        {"name": "ID", "type": "INTEGER", "primaryKey": true, "autoIncrement": true},
+        {"name": "NAME", "type": "TEXT", "notNull": true},
+        {"name": "AGE", "type": "INTEGER"},
+        {"name": "SALARY", "type": "REAL"},
+        {"name": "CODES", "type": "BLOB"},
+        {"name": "IDENTITY", "type": "UNLIMITED INT"}
+      ]
+    },
+    {
+      "name": "docs",
+      "type": "fts4",
+      "columns": [
+        {"name": "title", "type": "TEXT"},
+        {"name": "content", "type": "TEXT"}
+      ],
+      "tokenizer": "icu zh_CN"
+    }
+  ],
+  "versionManagement": {
+    "currentVersion": 3,
+    "upgradeScripts": [
+      {
+        "fromVersion": 0,
+        "toVersion": 1,
+        "sql": "CREATE TABLE IF NOT EXISTS EMPLOYEE (...)"
+      },
+      {
+        "fromVersion": 1,
+        "toVersion": 2,
+        "sql": "ALTER TABLE EMPLOYEE ADD COLUMN IDENTITY UNLIMITED INT"
+      },
+      {
+        "fromVersion": 2,
+        "toVersion": 3,
+        "sql": "ALTER TABLE EMPLOYEE DROP COLUMN ADDRESS"
+      }
+    ]
+  },
+  "performance": {
+    "maxQueryRows": 5000,
+    "maxDataSize": "2MB",
+    "useTaskPool": true,
+    "batchSize": 1000
+  },
+  "backup": {
+    "backupFileName": "Backup.db",
+    "autoBackup": false,
+    "backupInterval": "daily"
+  },
+  "errorHandling": {
+    "retryCount": 3,
+    "retryDelay": 1000,
+    "fallbackToNoneTokenizer": true,
+    "autoRebuildOnError14800011": true
+  },
+  "logging": {
+    "domain": "0x0000",
+    "tag": "RdbDataPersistence",
+    "level": "INFO"
+  }
+}

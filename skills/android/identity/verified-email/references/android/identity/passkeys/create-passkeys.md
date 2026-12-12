@@ -27,14 +27,14 @@ server](https://developer.android.com/identity/credential-manager#authentication
 1. [**Add dependencies to your app**](https://developer.android.com/identity/passkeys/create-passkeys#add-dependencies): Add the required Credential Manager libraries.
 2. [**Instantiate Credential Manager**](https://developer.android.com/identity/passkeys/create-passkeys#instantiate): Create a Credential Manager instance.
 3. [**Get credential creation options from the app server**](https://developer.android.com/identity/passkeys/create-passkeys#get-options): From your app server, send the client app the details required to create the passkey, such as information about the app, the user, as well as a `challenge` and other fields.
-4. [**Request a passkey**](https://developer.android.com/identity/passkeys/create-passkeys#request-passkey): In your app, use the details received from the app server to create a [`GetPublicKeyCredentialOption`](https://developer.android.com/reference/androidx/credentials/GetPublicKeyCredentialOption) object and use this object to invoke the `credentialManager.getCredential()` method to create a passkey.
+4. [**Request a passkey**](https://developer.android.com/identity/passkeys/create-passkeys#request-passkey): In your app, use the details received from the app server to create a [`CreatePublicKeyCredentialRequest`](https://developer.android.com/reference/androidx/credentials/CreatePublicKeyCredentialRequest) object and use this object to invoke the `credentialManager.createCredential()` method to create a passkey.
 5. [**Handle the passkey creation response**](https://developer.android.com/identity/passkeys/create-passkeys#handle-response): When you receive the credentials on your client app, you must encode, serialize and then send the public key to the app server. You must also handle each of the exceptions that can occur in case of passkey creation.
 6. [**Verify and save the public key on the server**](https://developer.android.com/identity/passkeys/create-passkeys#verify): Complete the server-side steps to verify the origin of the credential and then save the public key.
 7. [**Notify the user**](https://developer.android.com/identity/passkeys/create-passkeys#notify): Notify the user that their passkey has been created.
 
 > [!TIP]
-> **Tip:** To enhance the user experience during sign up, add functionality to [restore credentials](https://developer.android.com/identity/sign-in/restore-credentials) on a new device to let users seamlessly set up their existing accounts on new Android devices, and [suppressing autofill dialogs on
-> credential fields](https://developer.android.com/identity/passkeys/create-passkeys#suppress-autofill).
+> **Tip:** To enhance the user experience during sign-up, add support for [Restore Credentials](https://developer.android.com/identity/sign-in/restore-credentials) on new Android devices and [suppress autofill save
+> dialogs on credential fields](https://developer.android.com/identity/passkeys/create-passkeys#suppress-autofill).
 
 ## Add dependencies to your app
 
@@ -165,7 +165,7 @@ The `createPublicKeyCredentialRequest` includes the following:
   - `true`: Use this value if Credential Manager is opportunistically called, such as when first opening the app.   
     If you set the value to `true` and there are no immediately available credentials, Credential Manager won't show any UI and the request will fail immediately, returning NoCredentialException for get requests and [`CreateCredentialNoCreateOptionException`](https://developer.android.com/reference/kotlin/androidx/credentials/exceptions/CreateCredentialNoCreateOptionException) for create requests.
 - `origin`: This field is automatically set for Android apps. For browsers and similarly privileged apps that need to set `origin`, see [Make Credential
-  Manager calls on behalf of other parties for privileged apps](https://developer.android.com/training/sign-in/privileged-apps).
+  Manager calls on behalf of other parties for privileged apps](https://developer.android.com/identity/sign-in/privileged-apps).
 - `isConditional`: This is an optional field that defaults to `false`. For more information, see [Automatically create a passkey](https://developer.android.com/identity/passkeys/create-passkeys#automatic-upgrade).
 
 Calling the `createCredential()` function launches Credential Manager's built-in
@@ -301,35 +301,41 @@ email.
 
 ## Enhance the user experience
 
-To enhance the user experience while implementing sign up with Credential
-Manager, consider adding functionality for restore credentials and suppress
-autofill dialogs.
+To enhance the user experience while implementing sign-up with Credential
+Manager, consider adding support for Restore Credentials and suppressing
+autofill save dialogs.
 
 ### Add functionality to restore credentials on a new device
 
-To allow users to seamlessly log into their accounts on a new device, implement
-the [Restore Credentials](https://developer.android.com/identity/sign-in/restore-credentials) functionality. Adding restore credentials with
-`BackupAgent` logs users in when they open your restored app on a new device,
-letting them use your app right away.
+User-created passkeys require interactive user verification (`uv = true`) when
+signing in on a new device, so supporting passkeys alone doesn't silently sign
+users back in after a device transfer. To automatically restore active sessions
+when users upgrade to a new device, pair passkeys with
+[Restore Credentials](https://developer.android.com/identity/sign-in/restore-credentials). Because Restore Credentials uses the same WebAuthn
+public-key format with silent verification (`uv = false`), your passkey relying
+party server can validate restore keys alongside user-created passkeys.
 
-### Suppress autofill on credential fields (optional)
+We recommend pairing Restore Credentials with [`BackupAgent`](https://developer.android.com/reference/android/app/backup/BackupAgent) when
+`android:allowBackup="true"` so your app restores sign-in silently in the
+background during device setup, before users open your app. Using `BackupAgent`
+isn't required. If your app sets `android:allowBackup="false"`, it can still
+restore sessions on first launch.
 
-For app screens where users are expected to use Credential Manager's bottom
-sheet UI for authentication, add the `isCredential` attribute to the username
-and password fields. This suppresses autofill dialogs (`FillDialog` and
-`SaveDialog`) from overlapping with Credential Manager's bottom sheet UI.
+### Suppress autofill save dialogs (optional)
 
-The `isCredential` attribute is supported on Android 14 and higher.
+If your sign-up flow also saves passwords with Credential Manager using a
+[`CreatePasswordRequest`](https://developer.android.com/reference/androidx/credentials/CreatePasswordRequest) object and the `createCredential` method, Autofill
+with Google can prompt to save the password when the user navigates away,
+causing duplicate save dialogs.
 
-The following example demonstrates how you can add the `isCredential` attribute
-to the relevant username and password fields in the relevant views for your app:
+To suppress the Autofill with Google credential save dialog on Android 8.0
+(API level 26) and higher, combine the case-sensitive
+`saveSuppressionCredential` autofill hint with your existing credential autofill
+hints. For details and Compose and Views examples, see
+[Configure autofill on credential fields](https://developer.android.com/identity/passwords#autofill).
 
-```xml
-<TextView
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-android:isCredential="true" /\>
-```
+> [!NOTE]
+> **Note:** The [`android:isCredential`](https://developer.android.com/reference/android/view/View#attr_android:isCredential) attribute is deprecated and no longer needed. Use the `saveSuppressionCredential` autofill hint instead.
 
 ## Next steps
 

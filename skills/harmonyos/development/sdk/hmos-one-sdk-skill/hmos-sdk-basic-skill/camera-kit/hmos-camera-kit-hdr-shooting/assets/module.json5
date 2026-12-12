@@ -1,0 +1,68 @@
+{
+  "module": {
+    "name": "hdr_camera_module",
+    "type": "entry",
+    "description": "HDR Vivid相机拍照模块",
+    "deviceTypes": [
+      "default",
+      "tablet"
+    ],
+    "deliveryWithInstall": true,
+    "installationFree": false,
+    "pages": "$profile:main_pages",
+    "abilities": [
+      {
+        "name": "HdrCameraAbility",
+        "srcEntry": "./ets/hdrcamera/HdrCameraAbility.ets",
+        "description": "HDR Vivid相机拍照功能",
+        "icon": "$media:icon",
+        "label": "$string:HdrCamera_label",
+        "startWindowIcon": "$media:icon",
+        "startWindowBackground": "$color:start_window_background",
+        "exported": true,
+        "skills": [
+          {
+            "entities": [
+              "entity.system.home"
+            ],
+            "actions": [
+              "action.system.home"
+            ]
+          }
+        ]
+      }
+    ],
+    "requestPermissions": [
+      {
+        "name": "ohos.permission.CAMERA",
+        "reason": "HDR Vivid拍照需要访问相机设备",
+        "usedScene": {
+          "abilities": [
+            "HdrCameraAbility"
+          ],
+          "when": "inuse"
+        }
+      },
+      {
+        "name": "ohos.permission.READ_IMAGEVIDEO",
+        "reason": "保存HDR照片到相册需要读取媒体库权限",
+        "usedScene": {
+          "abilities": [
+            "HdrCameraAbility"
+          ],
+          "when": "inuse"
+        }
+      },
+      {
+        "name": "ohos.permission.WRITE_IMAGEVIDEO",
+        "reason": "保存HDR照片到相册需要写入媒体库权限",
+        "usedScene": {
+          "abilities": [
+            "HdrCameraAbility"
+          ],
+          "when": "inuse"
+        }
+      }
+    ]
+  }
+}

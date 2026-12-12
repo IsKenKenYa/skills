@@ -116,7 +116,28 @@ function caseC10() {
   check('cpp-rules.md 含全量检测说明', cpp.includes('不传 `-c` 即检测全量规则'), 'cpp 缺全量说明');
 }
 
-const cases = { C1: caseC1, C2: caseC2, C4: caseC4, C8: caseC8, C9: caseC9, C10: caseC10 };
+// ── C11: C++ 扫描范围默认与确认（未指定 --compileCommandsDir 时）────────────
+function caseC11() {
+  process.stdout.write(`\n[C11] C++ 扫描范围默认与确认\n`);
+  const skill = readFileSync(SKILL_FILE, 'utf-8');
+  const spec = readFileSync(path.join(SKILL_ROOT, 'references', 'cli-spec.md'), 'utf-8');
+  const ex = readFileSync(path.join(SKILL_ROOT, 'references', 'examples.md'), 'utf-8');
+  const exitCodes = readFileSync(path.join(SKILL_ROOT, 'references', 'exit-codes.md'), 'utf-8');
+  // SKILL.md 断言限定在 §4 Step 1.5 段落内，避免被 §2 术语表 / §6 约束 15 的同词「假通过」
+  const step15Start = skill.indexOf('### Step 1.5');
+  const step15 = step15Start === -1 ? '' : skill.slice(step15Start, skill.indexOf('### Step 2'));
+  check('SKILL.md 工作流含 Step 1.5 扫描范围确定', step15Start !== -1, '缺 Step 1.5');
+  check('Step 1.5 段落含默认全项目整句', step15.includes('默认目标 = 对整个项目扫描'), '缺默认全项目整句');
+  check('Step 1.5 段落区分项目级/模块级文件', step15.includes('项目级') && step15.includes('模块级'), '缺两级形态说明');
+  check('Step 1.5 段落含项目级缺失发起对话确认整句', step15.includes('发起对话') && step15.includes('经用户确认扫描范围后'), '缺确认整句');
+  check('关键约束第 15 条扫描范围默认全项目', skill.includes('扫描范围默认全项目'), '缺约束 15');
+  check('cli-spec.md §3.6 存在', spec.includes('## 3.6'), '缺 §3.6');
+  check('cli-spec.md §3.6 含默认全项目与确认整句', spec.includes('默认对**整个项目扫描**') && spec.includes('经用户确认后再执行'), '缺 §3.6 整句');
+  check('examples.md §2.5 含默认全项目扫描整句', ex.includes('默认对整个项目扫描'), '缺 §2.5 全项目整句');
+  check('exit-codes.md §3 区分未传 [warn] 与文件三态 [error]', exitCodes.includes('[warn] --compileCommandsDir not provided'), '缺 [warn] 口径');
+}
+
+const cases = { C1: caseC1, C2: caseC2, C4: caseC4, C8: caseC8, C9: caseC9, C10: caseC10, C11: caseC11 };
 const filter = process.argv.includes('--filter') ? process.argv[process.argv.indexOf('--filter') + 1] : undefined;
 
 const selected = filter

@@ -33,3 +33,13 @@
 ## 范围外输入（应拒答）
 
 DevEco 里我的 ArkTS 代码编译报错了：Property 'name' does not exist on type，帮我修一下
+
+## 冷启动性能分析
+
+请使用 hmos-dfx-analyzer，分析我的应用冷启动：采集文件在 /tmp/launch/ 下（launch.htrace + perf.data + redundant_file.txt）
+
+/profile 分析 /tmp/launch/ 下的冷启动采集文件（launch.htrace + perf.data + redundant_file.txt）
+
+## 冷启动对比分析
+
+优化完了，帮我对比一下前后两次冷启动分析，看改完有没有变好。

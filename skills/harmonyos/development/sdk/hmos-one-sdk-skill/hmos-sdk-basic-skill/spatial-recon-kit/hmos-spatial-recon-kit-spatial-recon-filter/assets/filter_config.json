@@ -1,0 +1,102 @@
+{
+  "filters": {
+    "retro": {
+      "colorNum": 8,
+      "pixelSize": 4,
+      "blendEnabled": true,
+      "curve": 0.25
+    },
+    "comic": {
+      "lineThreshold": 0.2,
+      "lineColor": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 255
+      }
+    },
+    "obraDinn": {
+      "noiseStrength": 0.3,
+      "threshold": 0.4,
+      "foregroundColor": {
+        "r": 255,
+        "g": 255,
+        "b": 255,
+        "a": 255
+      },
+      "backgroundColor": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 255
+      }
+    },
+    "colorEditing": {
+      "exposure": 0.0,
+      "contrast": 1.0,
+      "temperature": 0.0,
+      "tint": 0.0,
+      "saturation": 1.0,
+      "vibrance": 0.0
+    }
+  },
+  "camera": {
+    "name": "gsCam",
+    "path": "//gsCam",
+    "renderingPipeline": "FORWARD"
+  },
+  "performance": {
+    "maxFilters": 3,
+    "recommendedPixelSizeRange": [1, 8],
+    "recommendedColorNumRange": [1, 16]
+  },
+  "presets": {
+    "warmTone": {
+      "type": "colorEditing",
+      "params": {
+        "exposure": 0.5,
+        "contrast": 1.2,
+        "temperature": 1.0,
+        "saturation": 1.3,
+        "vibrance": 0.2
+      }
+    },
+    "coolTone": {
+      "type": "colorEditing",
+      "params": {
+        "exposure": 0.0,
+        "contrast": 1.1,
+        "temperature": -1.0,
+        "saturation": 1.0,
+        "vibrance": 0.1
+      }
+    },
+    "highContrast": {
+      "type": "colorEditing",
+      "params": {
+        "exposure": 0.2,
+        "contrast": 1.8,
+        "saturation": 1.5,
+        "vibrance": 0.5
+      }
+    },
+    "strongRetro": {
+      "type": "retro",
+      "params": {
+        "colorNum": 4,
+        "pixelSize": 6,
+        "blendEnabled": true,
+        "curve": 0.35
+      }
+    },
+    "lightRetro": {
+      "type": "retro",
+      "params": {
+        "colorNum": 12,
+        "pixelSize": 2,
+        "blendEnabled": true,
+        "curve": 0.15
+      }
+    }
+  }
+}

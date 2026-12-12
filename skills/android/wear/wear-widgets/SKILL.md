@@ -5,7 +5,7 @@ description: 在 Android 项目中使用 Glance Wear 和 Remote Compose 创建�
 license: Complete terms in LICENSE.txt
 metadata:
   author: Google LLC
-  last-updated: '2026-11-10'
+  last-updated: '2026-12-04'
   keywords:
   - Wear OS
   - Widgets
@@ -92,7 +92,13 @@ class MyWidget : GlanceWearWidget() {
         params: WearWidgetParams,
     ): WearWidgetData =
         WearWidgetDocument(
-            background = WearWidgetBrush.color(Color(0xFF1C1B1F).rc)
+            background = {
+                RemoteBox(
+                    modifier =
+                        RemoteModifier.fillMaxSize()
+                            .background(Color(0xFF1C1B1F).rc)
+                )
+            }
         ) {
             MyWidgetContent(params = params)
         }

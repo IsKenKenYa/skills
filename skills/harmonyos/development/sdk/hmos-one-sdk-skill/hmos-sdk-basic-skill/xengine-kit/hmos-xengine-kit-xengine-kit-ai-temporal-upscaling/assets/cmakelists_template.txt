@@ -1,0 +1,37 @@
+find_library(
+    xengine-lib
+    xengine
+)
+
+find_library(
+    EGL-lib
+    EGL
+)
+
+find_library(
+    GLES-lib
+    GLESv3
+)
+
+find_library(
+    hilog-lib
+    hilog_ndk.z
+)
+
+find_library(
+    libace-lib
+    ace_ndk.z
+)
+
+find_library(
+    vulkan-lib
+    vulkan
+)
+
+target_link_libraries(your_gles_target PUBLIC
+    ${EGL-lib} ${GLES-lib} ${xengine-lib} ${hilog-lib}
+)
+
+target_link_libraries(your_vulkan_target PUBLIC
+    ${vulkan-lib} ${xengine-lib} ${hilog-lib} ${libace-lib}
+)

@@ -1,0 +1,11 @@
+{
+    "retrieveTimeoutSeconds": 5,
+    "llmChunkTimeoutSeconds": 30,
+    "llmOutputTimeoutSeconds": 120,
+    "defaultHisLen": 1,
+    "summaryDefaultHisLen": 1,
+    "maxQueryLength": 1000,
+    "maxRetrievalLength": 16000,
+    "llmOutputLengthLimit": 8192,
+    "historyLengthLimit": 8000
+}

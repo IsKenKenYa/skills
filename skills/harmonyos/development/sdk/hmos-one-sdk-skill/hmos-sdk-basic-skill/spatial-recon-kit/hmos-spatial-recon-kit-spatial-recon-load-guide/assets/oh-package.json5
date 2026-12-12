@@ -1,0 +1,23 @@
+{
+  "name": "gsmodel_loader_example",
+  "version": "1.0.0",
+  "description": "3DGS模型加载示例项目配置",
+  "main": "",
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@kit.SpatialReconKit": "^6.0.1",
+    "@kit.ArkGraphics3D": "^12.0.0",
+    "@kit.ArkUI": "^12.0.0"
+  },
+  "devDependencies": {
+    "@types/harmonyos": "^6.0.1"
+  },
+  "overrides": {},
+  "keywords": [
+    "3DGS",
+    "Gaussian Splatting",
+    "Spatial Recon Kit",
+    "3D Graphics"
+  ]
+}

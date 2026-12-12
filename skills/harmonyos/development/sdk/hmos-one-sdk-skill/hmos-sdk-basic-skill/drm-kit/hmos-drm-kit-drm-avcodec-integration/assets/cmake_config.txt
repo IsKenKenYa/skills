@@ -1,0 +1,48 @@
+cmake_minimum_required(VERSION 3.16)
+project(drm_avcodec_integration)
+
+# 设置C++标准
+set(CMAKE_CXX_STANDARD 11)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+# 添加源文件
+add_executable(${PROJECT_NAME}
+    assets/drm_avcodec_integration.cpp
+)
+
+# 链接HarmonyOS DRM Kit动态库
+target_link_libraries(${PROJECT_NAME} PUBLIC
+    libnative_drm.so          # DRM Kit核心库
+)
+
+# 如需集成AVCodec解码功能,可选链接以下库:
+# target_link_libraries(${PROJECT_NAME} PUBLIC
+#     libnative_avcodec.so    # AVCodec Kit解码库
+#     libnative_avdemuxer.so  # AVDemuxer Kit解封装库
+#     libnative_avbuffer.so   # AVBuffer Kit缓冲区管理库
+# )
+
+# 设置头文件搜索路径(根据实际SDK路径调整)
+# target_include_directories(${PROJECT_NAME} PRIVATE
+#     ${OHOS_SDK_ROOT}/native/sysroot/usr/include
+# )
+
+# 编译选项
+target_compile_options(${PROJECT_NAME} PRIVATE
+    -Wall                     # 启用所有警告
+    -Wextra                   # 启用额外警告
+    -Werror                   # 将警告视为错误
+    -fPIC                     # 生成位置无关代码
+    -O2                       # 优化级别2
+)
+
+# 输出信息
+message(STATUS "Project: ${PROJECT_NAME}")
+message(STATUS "C++ Standard: ${CMAKE_CXX_STANDARD}")
+message(STATUS "Linked Libraries: libnative_drm.so")
+message(STATUS "Note: This project requires HarmonyOS API 11 or higher")
+
+# 安装规则(可选)
+install(TARGETS ${PROJECT_NAME}
+    RUNTIME DESTINATION bin
+)

@@ -4,9 +4,20 @@ import { clearSnippetCache } from './corpus.js';
 import { JiebaTokenizer } from './tokenizer.js';
 import { buildTokenWeights, decide, roundEvidence, THRESHOLDS, validateMode } from './rejection.js';
 export function normalizePath(value) { return value.replaceAll('\\', '/').toLowerCase().replace(/^[./]+/, ''); }
+
+const CATEGORY_PRIORITY_WEIGHTS = Object.freeze({
+    'hmos-sdk-advance-skill': 1.15,
+    'hmos-sdk-basic-skill': 1.1,
+    'hmos-sdk-dfx-skill': 1.15,
+});
+
 export function documentKit(doc) {
     const parts = doc.path.replaceAll('\\', '/').split('/');
-    return parts[0] === 'hmos-sdk-basic-skill' ? (parts[1] || doc.category) : doc.category;
+    const topDir = parts[0];
+    if (topDir === 'hmos-sdk-basic-skill' || topDir === 'hmos-sdk-advance-skill' || topDir === 'hmos-sdk-dfx-skill') {
+        return parts[1] || doc.category;
+    }
+    return doc.category;
 }
 function resolveCategory(category, known) {
     const normalize = (s) => s.toLowerCase().replace(/[\s_-]/g, '');
@@ -76,6 +87,12 @@ export class JiebaRuntime {
                     this.touched.push(doc_id);
                 }
             }
+        }
+        // Apply directory priority weights to boost results from advance/dfx directories
+        for (const doc_id of this.touched) {
+            const topDir = documents[doc_id].path.split('/')[0] || '';
+            const weight = CATEGORY_PRIORITY_WEIGHTS[topDir] ?? 1.0;
+            this.scores[doc_id] *= weight;
         }
         const target = options.category ? resolveCategory(options.category, this.categories) : undefined;
         const ranked = (target === undefined ? this.touched

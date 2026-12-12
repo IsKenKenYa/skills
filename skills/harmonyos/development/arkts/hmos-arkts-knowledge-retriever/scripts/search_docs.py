@@ -166,7 +166,9 @@ def expand_terms(query: str, topic_aliases: dict[str, list[str]]) -> set[str]:
     for canonical, aliases in topic_aliases.items():
         if canonical in lowered or any(alias in lowered for alias in aliases):
             terms.add(canonical)
-            terms.update(tokens_from_text(" ".join(aliases)))
+            for alias in aliases:
+                terms.add(alias)
+                terms.update(token for token in TOKEN_RE.findall(alias.lower()) if token not in STOPWORDS)
     return terms
 
 
@@ -186,6 +188,13 @@ def score_sections(
     scored: list[dict[str, Any]] = []
     lowered = query.lower()
     query_profile = build_query_profile(query, canonical_hits, topic_aliases)
+    raw_terms = set(tokens_from_text(query))
+    keyword_df = {}
+    for _item in doc_index:
+        for _kw in _item.get("keywords", []):
+            keyword_df[_kw] = keyword_df.get(_kw, 0) + 1
+    fragment_bigrams = build_fragment_bigrams(query)
+    real_cjk_words = build_real_cjk_words(doc_index, topic_aliases)
     for item in doc_index:
         score = 0
         reasons: list[str] = []
@@ -194,20 +203,29 @@ def score_sections(
         path_text = f"{item['path']} {' '.join(item['section_path'])}".lower()
         searchable_parts = [title_text, path_text]
 
-        exact_matches = sorted(term for term in terms if has_term_match(title_text, term))
-        if exact_matches:
-            score += 30 + len(exact_matches) * 3
-            reasons.append(f"section heading matches {', '.join(exact_matches[:4])}")
+        exact_match_set = {term for term in terms if has_term_match(title_text, term)}
+        if exact_match_set:
+            score += 30 + len(exact_match_set) * 3
+            shown = display_terms(exact_match_set, fragment_bigrams, real_cjk_words)
+            if shown:
+                reasons.append(f"section heading matches {', '.join(shown[:4])}")
 
-        keyword_matches = sorted(term for term in terms if term in keyword_terms)
-        if keyword_matches:
-            score += 18 + len(keyword_matches) * 2
-            reasons.append(f"keywords match {', '.join(keyword_matches[:4])}")
+        keyword_match_set = {term for term in terms if term in keyword_terms}
+        if keyword_match_set:
+            score += 18 + len(keyword_match_set) * 2
+            distinctive = [t for t in keyword_match_set if t in raw_terms and len(t) >= 3 and keyword_df.get(t, 999) <= 8]
+            if distinctive:
+                score += 70 + len(distinctive) * 40
+            shown = display_terms(keyword_match_set, fragment_bigrams, real_cjk_words)
+            if shown:
+                reasons.append(f"keywords match {', '.join(shown[:4])}")
 
-        path_matches = sorted(term for term in terms if any(has_term_match(part, term) for part in searchable_parts))
-        if path_matches:
-            score += 22 + len(path_matches) * 2
-            reasons.append(f"path matches {', '.join(path_matches[:4])}")
+        path_match_set = {term for term in terms if any(has_term_match(part, term) for part in searchable_parts)}
+        if path_match_set:
+            score += 22 + len(path_match_set) * 2
+            shown = display_terms(path_match_set, fragment_bigrams, real_cjk_words)
+            if shown:
+                reasons.append(f"path matches {', '.join(shown[:4])}")
 
         if any(tag in item.get("domain_tags", []) for tag in ("pure-non-ui", "basic-syntax", "common-library")):
             score += 6
@@ -218,7 +236,7 @@ def score_sections(
         score += SOURCE_KIND_BONUS.get(item.get("source_kind", "language-guide"), 0)
         score += direct_topic_boost(item, canonical_hits)
         score += source_kind_boost(item, query_profile)
-        score += api_reference_boost(item, lowered, terms, query_profile)
+        score += api_reference_boost(item, lowered, terms, query_profile, raw_terms)
         if any(name in lowered for name in ("worker", "taskpool", "sendable", "runtime", "bytecode", "es2abc")):
             for tag in item.get("domain_tags", []):
                 score += DOMAIN_PREFERENCE.get(tag, 0)
@@ -234,7 +252,10 @@ def score_sections(
             score += 10
         if item.get("source_kind") == "linter" and not is_appendix_section(item):
             score += 8
-        if is_appendix_section(item):
+        has_distinctive_keyword = bool(keyword_match_set) and any(
+            t in raw_terms and len(t) >= 3 and keyword_df.get(t, 999) <= 8 for t in keyword_match_set
+        )
+        if is_appendix_section(item) and not has_distinctive_keyword:
             score -= 20
         score -= max(len(item.get("section_path", [])) - 2, 0)
         if not item.get("summary") and not item.get("content_summary"):
@@ -395,9 +416,15 @@ def command_hint(intent: list[str], verification_level: str) -> str | None:
     return None
 
 
-def tokens_from_text(text: str) -> list[str]:
+def tokens_from_text(text: str, expand_cjk_bigrams: bool = True) -> list[str]:
     lowered = text.lower().replace("/", " ").replace(".", " ")
-    return [token for token in TOKEN_RE.findall(lowered) if token not in STOPWORDS]
+    tokens = [token for token in TOKEN_RE.findall(lowered) if token not in STOPWORDS]
+    for run in re.findall(r"[\u4e00-\u9fff]+", lowered):
+        if run not in tokens:
+            tokens.append(run)
+        if expand_cjk_bigrams:
+            tokens.extend(run[i : i + 2] for i in range(len(run) - 1))
+    return tokens
 
 
 def canonical_matches(query: str, topic_aliases: dict[str, list[str]]) -> set[str]:
@@ -467,12 +494,16 @@ def direct_topic_boost(item: dict[str, Any], canonical_hits: set[str]) -> int:
         score += 60
     if "sendable" in canonical_hits and "sendable" in path_text:
         score += 60
-    if "class" in canonical_hits and "/02-Basic-Syntax/classes.md" in item["path"]:
+    if "class" in canonical_hits and "/02-Basic-Syntax/arkts-language-guide-classes.md" in item["path"]:
         score += 40
-    if "interface" in canonical_hits and "/02-Basic-Syntax/interfaces.md" in item["path"]:
+    if "interface" in canonical_hits and "/02-Basic-Syntax/arkts-language-guide-interfaces.md" in item["path"]:
         score += 40
-    if "enum" in canonical_hits and "/02-Basic-Syntax/enumerations.md" in item["path"]:
+    if "enum" in canonical_hits and "/02-Basic-Syntax/arkts-language-guide-enums.md" in item["path"]:
         score += 40
+    if "generic" in canonical_hits and "/02-Basic-Syntax/arkts-language-guide-generics.md" in item["path"]:
+        score += 40
+    if "function" in canonical_hits and "/02-Basic-Syntax/arkts-language-guide-functions.md" in item["path"]:
+        score += 70
     if "var" in canonical_hits and ("use let instead of var" in path_text or item.get("source_kind") == "linter"):
         score += 45
     if "destructuring" in canonical_hits and ("destructuring" in path_text or item.get("source_kind") == "linter"):
@@ -514,6 +545,7 @@ def api_reference_boost(
     lowered_query: str,
     terms: set[str],
     query_profile: dict[str, Any],
+    raw_terms: set[str],
 ) -> int:
     if item.get("source_kind") != "api-reference":
         return 0
@@ -561,7 +593,7 @@ def api_reference_boost(
     leaf = item.get("section_path", [""])[-1].lower()
     for term in terms:
         if term and has_term_match(leaf, term):
-            score += 45 if term in lowered_query else 5
+            score += 45 if term in raw_terms else 5
     return score
 
 
@@ -596,6 +628,40 @@ def has_term_match(text: str, term: str) -> bool:
     if len(lowered_term) <= 3:
         return re.search(rf"(?<![a-z0-9_]){re.escape(lowered_term)}(?![a-z0-9_])", lowered_text) is not None
     return re.search(rf"(?<![a-z0-9_]){re.escape(lowered_term)}(?![a-z0-9_])", lowered_text) is not None
+
+
+def build_fragment_bigrams(query: str) -> set[str]:
+    fragments: set[str] = set()
+    for run in re.findall(r"[\u4e00-\u9fff]+", query.lower()):
+        if len(run) >= 3:
+            fragments.update(run[i : i + 2] for i in range(len(run) - 1))
+    return fragments
+
+
+def build_real_cjk_words(doc_index: list[dict[str, Any]], topic_aliases: dict[str, list[str]]) -> set[str]:
+    words = {keyword for item in doc_index for keyword in item.get("keywords", []) if contains_cjk(keyword)}
+    words.update(alias for aliases in topic_aliases.values() for alias in aliases if contains_cjk(alias))
+    return words
+
+
+def display_terms(
+    matched_terms: set[str],
+    fragment_bigrams: set[str],
+    real_cjk_words: set[str],
+) -> list[str]:
+    shown = {
+        term
+        for term in matched_terms
+        if term not in fragment_bigrams or term in real_cjk_words
+    }
+    covered_fragments: set[str] = set()
+    for term in shown:
+        if contains_cjk(term) and len(term) >= 3:
+            for i in range(len(term) - 1):
+                fragment = term[i : i + 2]
+                if fragment in shown:
+                    covered_fragments.add(fragment)
+    return sorted(shown - covered_fragments)
 
 
 def contains_cjk(text: str) -> bool:
@@ -730,7 +796,7 @@ def filter_scored_sections(scored_sections: list[dict[str, Any]]) -> list[dict[s
     if not scored_sections:
         return []
     top_score = scored_sections[0]["score"]
-    cutoff = max(top_score - 30, int(top_score * 0.72))
+    cutoff = max(top_score - 150, int(top_score * 0.72))
     return [item for item in scored_sections if item["score"] >= cutoff]
 
 

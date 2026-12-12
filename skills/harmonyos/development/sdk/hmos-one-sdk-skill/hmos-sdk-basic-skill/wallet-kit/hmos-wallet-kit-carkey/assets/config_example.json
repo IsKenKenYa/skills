@@ -1,0 +1,51 @@
+{
+  "serviceConfig": {
+    "serviceType": "钥匙",
+    "serviceProject": "ICCE车钥匙",
+    "serviceName": "华为数字车钥匙服务",
+    "serviceNumber": "hwpass.stdcarkey.huawei.demo",
+    "accessMode": "云端接入",
+    "callbackUrl": "https://merchant.example.com/v1/passes/nfccallback",
+    "userPublicKey": "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAn...\n-----END PUBLIC KEY-----"
+  },
+  "nfcConfig": {
+    "supportCrossDeviceSync": true,
+    "enableNfcCapability": true
+  },
+  "managementAddresses": {
+    "registrationsUrl": "https://merchant.example.com/v1/passes/registrations",
+    "requestPersonalizeTokenUrl": "https://merchant.example.com/v1/passes/requestPersonalizeToken",
+    "requestPersonalizeUrl": "https://merchant.example.com/v1/passes/requestPersonalize",
+    "spNfcOperCallBackUrl": "https://merchant.example.com/v1/passes/nfccallback"
+  },
+  "uiResources": {
+    "listLogo": {
+      "size": "64dp×64dp",
+      "format": "PNG",
+      "description": "车钥匙列表LOGO",
+      "url": "https://example.com/images/list_logo.png"
+    },
+    "detailLogo": {
+      "size": "32dp×32dp",
+      "format": "PNG",
+      "description": "车钥匙详情LOGO",
+      "url": "https://example.com/images/detail_logo.png"
+    },
+    "cardImage": {
+      "size": "328dp×205dp",
+      "format": "PNG",
+      "description": "车钥匙卡面图片",
+      "url": "https://example.com/images/card_image.png"
+    }
+  },
+  "validation": {
+    "serviceNumberFormat": "hwpass.stdcarkey.xxx.xxx",
+    "serviceNumberMaxLength": 32,
+    "callbackUrlProtocol": "HTTPS",
+    "imageSizes": {
+      "listLogo": "64dp×64dp",
+      "detailLogo": "32dp×32dp",
+      "cardImage": "328dp×205dp"
+    }
+  }
+}

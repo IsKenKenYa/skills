@@ -1,0 +1,34 @@
+{
+  "module": {
+    "name": "entry",
+    "type": "entry",
+    "deviceTypes": [
+      "phone",
+      "tablet",
+      "wearable",
+      "2in1"
+    ],
+    "abilities": [
+      {
+        "name": "OutgoingCallAbility",
+        "srcEntry": "./ets/abilities/OutgoingCallAbility.ets",
+        "description": "去电场景Ability",
+        "icon": "$media:app_icon",
+        "label": "$string:OutgoingCallAbility_label",
+        "startWindowIcon": "$media:app_icon",
+        "startWindowBackground": "$color:start_window_background",
+        "exported": true,
+        "skills": [
+          {
+            "entities": [
+              "entity.system.home"
+            ],
+            "actions": [
+              "action.system.home"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+[
+  {
+    "subject": "【请阅】手机优惠政策",
+    "sender_name": "test1",
+    "sender_email": "test1@example.com",
+    "received_time": "2025-05-15 15:49:04.135",
+    "recipients": [
+      { "Address": "test2@example.com", "name": "test2", "Type": 1 },
+      { "Address": "test3@example.com", "name": "test3", "Type": 2 },
+      { "Address": "test4@example.com", "name": "test4", "Type": 3 }
+    ],
+    "to": ["lisi"],
+    "cc": ["wangwu"],
+    "bcc": ["zhaoliu"],
+    "attachment": [],
+    "body": "优惠政策：\r\n旗舰系列优惠10%！！ 非旗舰系列优惠20%！！。",
+    "unread": false
+  }
+]

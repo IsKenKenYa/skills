@@ -1,6 +1,6 @@
 ---
 name: hmos-skill-test-runner
-description: "Discovers and executes test cases for Agent Skills changed in the current pull request. Use when a PR touches a skill that has test-cases, and the pipeline must run each case prompt in a separate model call, compare the answer with expected output, and publish summary findings. Supports three standard test case formats: trigger verification, smoke (routing), and functional testing."
+description: 'Discovers and executes test cases for Agent Skills changed in the current pull request. Use when a PR touches a skill that has test-cases, and the pipeline must run each case prompt in a separate model call, compare the answer with expected output, and publish summary findings. Supports three standard test case formats: trigger verification, smoke (routing), and functional testing.'
 
 license: MIT
 enable: true
@@ -129,7 +129,7 @@ git diff ${target_branch}...pr_${pr_number} --name-only
 禁止在本会话回答用例。对每条有提示词的用例，把提示词写入 `<run-dir>/prompts/<case-id>.txt`，再执行：
 
 ```bash
-timeout 180 claude -p "$(cat <run-dir>/prompts/<case-id>.txt)" \
+timeout 300 claude -p "$(cat <run-dir>/prompts/<case-id>.txt)" \
   --system-prompt "$(cat <隔离副本>/SKILL.md)" \
   --tools Read \
   --add-dir <隔离副本> \

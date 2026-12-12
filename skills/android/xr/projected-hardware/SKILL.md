@@ -5,7 +5,7 @@ description: 提供在 Android XR 投影设备（如音频眼镜和显示眼镜�
 license: Complete terms in LICENSE.txt
 metadata:
   author: Google LLC
-  last-updated: '2026-11-13'
+  last-updated: '2026-12-05'
   keywords:
   - Android XR
   - intelligent eyewear

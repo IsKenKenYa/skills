@@ -1,11 +1,11 @@
 ---
 name: litert-runtime
-description: 使用 CompiledModel API 在 Android 上以 Kotlin 配置和实现 LiteRT（.tflite）设备端推理（CPU 与 GPU）。适用于任何 Android LiteRT 或 .tflite 任务，包括 Gradle 配置、图像分类或视觉/音频/embedding 辅助、TensorBuffer 复用、CPU 内存优化、Bitmap 预处理、AndroidViewModel 的 GPU 到 CPU 降级回退（单线程 dispatcher 上预热）以及 Google Play Services 中的 LiteRT。
+description: 使用 CompiledModel API 在 Android 上以 Kotlin 配置并实现 LiteRT（.tflite）设备端推理（CPU、GPU）。适用于任何 Android LiteRT 或 .tflite 任务，包括 Gradle 配置、图像分类或视觉/音频/embedding 辅助、TensorBuffer 复用、CPU 内存优化等。
 
 license: Complete terms in LICENSE.txt
 metadata:
   author: Google LLC
-  last-updated: '2026-11-10'
+  last-updated: '2026-11-27'
   keywords:
   - LiteRT
   - CompiledModel
@@ -443,12 +443,13 @@ Migration mandates that apply to every migrated app:
 - **Never** allocate new `TensorBuffer` instances on every inference call; failing to close per-frame `TensorBuffer` objects leaks C++ heap memory.
 - **Never** benchmark `model.run` without including output buffer readback (`outputs[0].readFloat`).
 - **Never** mix `org.tensorflow:tensorflow-lite*` artifacts (such as `org.tensorflow:tensorflow-lite-support`) with `com.google.ai.edge.litert:*` artifacts; both ship the `org.tensorflow.lite.*` classes and cause duplicate class build failures.
-- **Never** use `Accelerator.GPU` on LiteRT 2.3.0 without adding the `com.google.ai.edge.litert:litert-gpu:2.3.0` dependency alongside `com.google.ai.edge.litert:litert:2.3.0`; with the CPU as a second accelerator, the model silently runs on the CPU.
+- **Never** use `Accelerator.GPU` on the bundled runtime 2.3.0 without adding the `com.google.ai.edge.litert:litert-gpu:2.3.0` dependency alongside `com.google.ai.edge.litert:litert:2.3.0`; with the CPU as a second accelerator, the model silently runs on the CPU. The Google Play services runtime needs no GPU artifact.
 - **Never** set `xnnPackFlags = 0x20` on its own to get the transient indirection buffer; the value replaces the runtime's default `0x3`, so pass `0x23`.
 
 ## Checklist
 
-- \[ \] Is `minSdk` set to `24` or higher and are both `com.google.ai.edge.litert:litert:2.3.0` and `com.google.ai.edge.litert:litert-gpu:2.3.0` added in `app/build.gradle.kts`?
+- \[ \] Is `minSdk` set to `24` or higher, and does `app/build.gradle.kts` add one runtime only: `com.google.android.gms:play-services-litert:17.0.0` with `kotlinx-coroutines-play-services` (Google Play services), or both `com.google.ai.edge.litert:litert:2.3.0` and `com.google.ai.edge.litert:litert-gpu:2.3.0` (bundled)?
+- \[ \] On the Google Play services runtime, does every `CompiledModel.create` call get its `Environment` from `PlayServicesEnvironment`, with `setEnableGpu(true)`?
 - \[ \] Are all legacy `org.tensorflow:tensorflow-lite*` dependencies and `org.tensorflow.lite.*` imports removed?
 - \[ \] Do `CompiledModel.create`, `model.run`, and `close` all execute on the same single-thread background dispatcher?
 - \[ \] Are `TensorBuffer` instances allocated once, reused across calls, and closed before `model.close`, including when `init` or warm-up throws?

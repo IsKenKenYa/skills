@@ -1,0 +1,83 @@
+cmake_minimum_required(VERSION 3.4.1)
+project(nativerender)
+
+set(CMAKE_CXX_STANDARD 14)
+
+set(SOURCES
+    src/main.cpp
+    src/renderer.cpp
+)
+
+set(HEADERS
+    include/renderer.h
+)
+
+include_directories(
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+    ${NDK_ROOT}/sysroot/usr/include
+    ${NDK_ROOT}/sysroot/usr/include/xengine
+)
+
+find_library(
+    xengine-lib
+    xengine
+)
+
+find_library(
+    EGL-lib
+    EGL
+)
+
+find_library(
+    GLES-lib
+    GLESv3
+)
+
+find_library(
+    Vulkan-lib
+    vulkan
+)
+
+find_library(
+    hilog-lib
+    hilog_ndk.z
+)
+
+add_library(nativerender SHARED ${SOURCES})
+
+target_link_libraries(nativerender PUBLIC
+    ${EGL-lib}
+    ${GLES-lib}
+    ${xengine-lib}
+    ${hilog-lib}
+)
+
+target_compile_options(nativerender PRIVATE
+    -Wall
+    -Wextra
+    -Werror
+    -fvisibility=hidden
+)
+
+add_custom_command(
+    TARGET nativerender POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy
+    ${CMAKE_CURRENT_SOURCE_DIR}/libs/${ANDROID_ABI}/libxengine.so
+    ${CMAKE_CURRENT_BINARY_DIR}/libxengine.so
+)
+
+if(USE_VULKAN)
+    target_link_libraries(nativerender PUBLIC
+        ${Vulkan-lib}
+        ${xengine-lib}
+        ${hilog-lib}
+    )
+    
+    target_compile_definitions(nativerender PRIVATE
+        USE_VULKAN_BACKEND
+    )
+endif()
+
+install(TARGETS nativerender
+    LIBRARY DESTINATION lib
+    ARCHIVE DESTINATION lib/static)

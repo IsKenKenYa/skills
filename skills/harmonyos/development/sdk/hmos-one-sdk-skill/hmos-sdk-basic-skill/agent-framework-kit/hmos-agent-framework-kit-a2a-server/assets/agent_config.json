@@ -1,0 +1,52 @@
+{
+  "agent": {
+    "agentId": "com.example.myagent.a2aserver",
+    "name": "A2A Sample Agent",
+    "description": "示例智能体，演示通过AgentAbilityExtension实现A2A协议服务端，可接收客户端Execute/Cancel/PerceptionSuggest等请求并返回产物。",
+    "type": "APP",
+    "version": "1.0.0",
+    "provider": {
+      "organization": "ExampleOrg",
+      "url": "https://www.example.com"
+    },
+    "documentationUrl": "https://www.example.com/docs/a2a-agent",
+    "capabilities": {
+      "streaming": false,
+      "pushNotifications": false,
+      "stateTransitionHistory": false,
+      "extendedAgentCard": false
+    },
+    "defaultInputModes": ["text/plain", "application/json"],
+    "defaultOutputModes": ["text/plain", "application/json"],
+    "skills": [
+      {
+        "id": "demo-execute",
+        "name": "任务执行",
+        "description": "接收客户端Execute请求，执行业务逻辑并返回文本/JSON产物。",
+        "tags": ["demo", "execute", "a2a"],
+        "examples": ["帮我查询最新资讯"],
+        "inputModes": ["text/plain", "application/json"],
+        "outputModes": ["text/plain", "application/json"]
+      },
+      {
+        "id": "perception-chips",
+        "name": "感知建议",
+        "description": "响应小艺PerceptionSuggest请求，返回推荐内容chips。",
+        "tags": ["chips", "perception", "xiaoyi"],
+        "examples": ["返回推荐内容"],
+        "inputModes": ["application/json"],
+        "outputModes": ["application/json"]
+      }
+    ],
+    "iconUrl": "https://www.example.com/icon.png",
+    "category": "productivity",
+    "extension": "{\"opening\":\"你好，我是示例智能体，有什么可以帮你？\"}",
+    "appInfo": {
+      "bundleName": "com.example.myagent",
+      "moduleName": "entry",
+      "abilityName": "MyAgentExtensionAbility",
+      "deviceTypes": ["phone", "tablet"],
+      "minAppVersion": "1.0.0"
+    }
+  }
+}

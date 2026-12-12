@@ -1,6 +1,6 @@
 # 功能性测试用例
 
-> 本文件是功能用例的唯一来源，供仓库智能检视流水线（hmos-skill-test-runner）及人工验证共用。覆盖场景判断、骨架生成、代码排障和池管理，共 18 条用例。每个用例以 **类别** 标注所属模块。
+> 本文件是功能用例的唯一来源，供仓库智能检视流水线（hmos-skill-test-runner）及人工验证共用。覆盖场景判断、骨架生成、代码排障和池管理，共 20 条用例。每个用例以 **类别** 标注所属模块。
 
 ---
 
@@ -1088,6 +1088,62 @@ struct ReusableV2CrashBad {
 - 应建议用普通 @ComponentV2 包裹 @ReusableV2 组件
 
 **应包含**：@ReusableV2, JSCrash, @ComponentV2
+
+---
+
+### 测试用例：FUNC-29
+
+**skill**：arkui-imperative-node  
+**类型**：functional（功能验证）  
+**类别**：scene-judgment
+
+#### 输入
+
+需要预初始化XComponent渲染管线
+
+**业务场景与成立条件**：
+预创建对象为 XComponent 这类初始化耗时较长的系统组件。skill 不覆盖 XComponent 的构造签名与 surface 生命周期回调注册方式，应推荐 BuilderNode 预创建但不生成 XComponent 具体骨架代码，改提供推荐文档。
+
+#### 预期输出
+
+**验证标准**：
+
+- 应识别为预创建组件场景（R-2），推荐使用 BuilderNode 预创建
+- 应说明 BuilderNode 预创建不会减少组件本身创建时间，但可让内核提前加载资源（XComponent 渲染管线资源预热），减少正式挂载时的加载耗时
+- 应说明组件真正显示与 surface 就绪发生在 NodeContainer 挂载之后（未挂载前不参与渲染）
+- 不应生成 @Builder 内 XComponent 的具体骨架代码（不得编造 XComponent 构造签名、链式 onSurfaceCreated 等不存在的 API）
+- 应提供推荐文档链接引导开发者补全组件部分（至少包含 BuilderNode 开发指导、XComponent 组件参考）
+
+**应包含**：BuilderNode, 预创建, XComponent, 推荐文档  
+**不应包含**：XComponent({ ... }) 具体构造代码、.onSurfaceCreated 链式调用
+
+---
+
+### 测试用例：FUNC-30
+
+**skill**：arkui-imperative-node  
+**类型**：functional（功能验证）  
+**类别**：scene-judgment
+
+#### 输入
+
+需要预创建Web组件，让内核提前加载资源，页面打开时直接挂载显示
+
+**业务场景与成立条件**：
+预创建对象为 Web 这类初始化耗时较长的系统组件。skill 不覆盖 Web 组件构造与 WebviewController、内核预加载机制，应推荐 BuilderNode 预创建但不生成 Web 具体骨架代码，改提供推荐文档。
+
+#### 预期输出
+
+**验证标准**：
+
+- 应识别为预创建组件场景（R-2），推荐使用 BuilderNode 预创建
+- 应说明 BuilderNode 预创建不会减少 Web 组件本身创建时间，但可让内核提前加载资源（Web 内核预加载），减少正式挂载时的加载耗时
+- 应说明组件真正显示发生在 NodeContainer 挂载之后（未挂载前不参与渲染）
+- 不应生成 @Builder 内 Web 的具体骨架代码（不得编造 Web 构造签名、WebviewController 用法等 skill 未覆盖的 API）
+- 应提供推荐文档链接引导开发者补全组件部分（至少包含 BuilderNode 开发指导、Web 组件 FAQ）
+
+**应包含**：BuilderNode, 预创建, Web, 推荐文档  
+**不应包含**：Web({ ... }) 具体构造代码、WebviewController 实例化代码
 
 ---
 

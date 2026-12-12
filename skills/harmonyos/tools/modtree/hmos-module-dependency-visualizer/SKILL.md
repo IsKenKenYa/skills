@@ -4,9 +4,9 @@ description: 采集并可视化 HarmonyOS/OpenHarmony 应用 ArkTS 模块的依�
 license: MIT
 metadata:
   author: wanghaha1204
-  version: "1.0.8"
+  version: "1.0.10"
   created: "2026-10-19"
-  updated: "2026-11-12"
+  updated: "2026-12-09"
   homepage: https://gitcode.com/wanghaha1204/module_tree
   keywords: ["modtree", "module-dependency", "dependency-graph", "hdc", "dfx", "visualization", "circular-dependency"]
 compatibility: Windows x64（modtree.exe 单文件已内置前端模板）。真机采集模式需 hdc 在 PATH 且 USB 连接 HarmonyOS/OpenHarmony 设备（已开启开发者模式与 USB 调试）；本地日志分析模式无额外依赖。
@@ -60,7 +60,7 @@ compatibility: Windows x64（modtree.exe 单文件已内置前端模板）。真
 
 交互约束（无论当前环境能否立即执行都必须遵守）：
 
-- 回复必须先给出完整执行方案：`scripts/modtree.exe` 工具路径 + 具体命令 + stdout 成功标志（`[OK] 完成！耗时` 与 `HTML:` / `Markdown:` 路径）+ 产物说明（成功后浏览器自动打开 HTML 属预期行为）
+- 回复必须先给出完整执行方案：`scripts/modtree.exe` 工具路径 + 具体命令 + exec 超时设置（须显式写明：模式 A 设 ≥120 秒超时并 stdin 预置 `q`；任何模式禁止无超时执行）+ stdout 成功标志（`[OK] 完成！耗时` 与 `HTML:` / `Markdown:` 路径）+ 产物说明（成功后浏览器自动打开 HTML 属预期行为）
 - 用户只给日志文件名而未给路径：先询问完整路径，同时给出待执行的完整命令
 - 当前环境无执行能力（如仅有读取工具）：给出执行方案与待确认问题后即完成回复，交由具备执行能力的环境运行；禁止以「无可用工具」为由不展现 skill 能力
 - 路径即事实：`scripts/modtree.exe` 为约 9MB 二进制文件，禁止用读取工具验证其存在或内容（极耗时且无意义）；references/ 仅在参考节标注的触发场景下读取
@@ -83,6 +83,8 @@ compatibility: Windows x64（modtree.exe 单文件已内置前端模板）。真
 
 ```text
 用户需求是什么？
+├─ 宿主机非 Windows x64
+│   └─ 本机无法运行 modtree.exe（windows/amd64 单文件，执行会报 exec format error 等 OS 层错误，而非工具自身的 [ERROR] 输出）→ 仍按 §2 交互约束给出完整执行方案并说明仅支持 Windows，指引改在 Windows 机器执行；已有日志文件时建议拷贝至 Windows 环境走模式 B；禁止在非 Windows 宿主上实际执行
 ├─ 提供了本地日志文件（*_dependency_graph.txt）
 │   └─ 模式 B：本地解析（SOP-2），无需设备
 ├─ 问启动性能 / 卡顿 / 启动速度优化

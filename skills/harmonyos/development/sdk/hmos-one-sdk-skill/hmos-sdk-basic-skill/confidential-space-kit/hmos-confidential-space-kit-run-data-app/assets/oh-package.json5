@@ -1,0 +1,8 @@
+{
+  "name": "confidentialspace-demo",
+  "version": "1.0.0",
+  "description": "HarmonyOS Confidential Space Kit data app running example",
+  "dependencies": {},
+  "compatibleSdkVersion": "6.0.0(26)",
+  "apiVersion": 26
+}

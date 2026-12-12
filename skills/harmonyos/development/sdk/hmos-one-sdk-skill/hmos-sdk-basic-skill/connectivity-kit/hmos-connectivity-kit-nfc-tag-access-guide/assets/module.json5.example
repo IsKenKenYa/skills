@@ -1,0 +1,37 @@
+{
+  "abilities": [
+    {
+      "name": "EntryAbility",
+      "srcEntry": "./ets/entryability/EntryAbility.ts",
+      "description": "$string:EntryAbility_desc",
+      "icon": "$media:icon",
+      "label": "$string:EntryAbility_label",
+      "startWindowIcon": "$media:icon",
+      "startWindowBackground": "$color:start_window_background",
+      "exported": true,
+      "skills": [
+        {
+          "entities": [
+            "entity.system.home"
+          ],
+          "actions": [
+            "ohos.want.action.home",
+            "ohos.nfc.tag.action.TAG_FOUND"
+          ]
+        }
+      ]
+    }
+  ],
+  "requestPermissions": [
+    {
+      "name": "ohos.permission.NFC_TAG",
+      "reason": "$string:app_name",
+      "usedScene": {
+        "abilities": [
+          "EntryAbility"
+        ],
+        "when": "inuse"
+      }
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "module": {
+    "name": "entry",
+    "type": "entry",
+    "description": "$string:module_desc",
+    "mainElement": "EntryAbility",
+    "deviceTypes": [
+      "phone"
+    ],
+    "deliveryWithInstall": true,
+    "installationFree": false,
+    "pageDepth": 10,
+    "virtualMinimumSdkVersion": 11,
+    "virtualMaximumSdkVersion": 2147483647,
+    "minSdkVersion": 11,
+    "targetSdkVersion": 12,
+    "abilities": [
+      {
+        "name": "EntryAbility",
+        "srcEntry": "./ets/entryability/EntryAbility.ets",
+        "description": "$string:EntryAbility_desc",
+        "icon": "$media:icon",
+        "label": "$string:EntryAbility_label",
+        "startWindowIcon": "$media:startIcon",
+        "startWindowBackground": "$color:start_window_background",
+        "exported": true,
+        "skills": [
+          {
+            "entities": [
+              "entity.system.home"
+            ],
+            "actions": [
+              "action.system.home"
+            ]
+          }
+        ],
+        "metadata": [
+          {
+            "name": "carHopCapability",
+            "value": "getOffCarNavi"
+          }
+        ],
+        "requestPermissions": [
+          {
+            "name": "ohos.permission.ACCESS_SERVICE_NAVIGATION_INFO",
+            "reason": "$string:permission_reason",
+            "usedScene": {
+              "abilities": [
+                "EntryAbility"
+              ],
+              "when": "inuse"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

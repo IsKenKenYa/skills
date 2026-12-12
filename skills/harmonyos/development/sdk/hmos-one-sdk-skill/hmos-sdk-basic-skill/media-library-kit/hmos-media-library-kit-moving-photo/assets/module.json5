@@ -1,0 +1,49 @@
+{
+  "module": {
+    "name": "movingphotoview_demo",
+    "type": "entry",
+    "description": "MovingPhotoView播放动态照片演示应用",
+    "mainElement": "MovingPhotoViewDemo",
+    "deviceTypes": [
+      "default",
+      "tablet"
+    ],
+    "deliveryWithInstall": true,
+    "installationFree": false,
+    "pages": [
+      "pages/MovingPhotoViewDemo"
+    ],
+    "abilities": [
+      {
+        "name": "MovingPhotoViewDemo",
+        "srcEntry": "./ets/MovingPhotoViewDemo.ets",
+        "description": "MovingPhotoView动态照片播放演示",
+        "icon": "$media:icon",
+        "label": "$string:entry_desc",
+        "visible": true,
+        "skills": [
+          {
+            "entities": [
+              "entity.system.home"
+            ],
+            "actions": [
+              "action.system.home"
+            ]
+          }
+        ]
+      }
+    ],
+    "reqPermissions": [
+      {
+        "name": "ohos.permission.READ_IMAGEVIDEO",
+        "reason": "用于读取动态照片资源",
+        "usedScene": {
+          "ability": [
+            "MovingPhotoViewDemo"
+          ],
+          "when": "inuse"
+        }
+      }
+    ]
+  }
+}

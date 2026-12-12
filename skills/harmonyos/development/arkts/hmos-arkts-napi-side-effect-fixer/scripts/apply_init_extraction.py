@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""apply_init_extraction.py — 场景2（扫描技能「类别1：注册函数违规业务逻辑（耗时）」）整改引擎。
+"""apply_init_extraction.py — 场景2（阶段 1 扫描「类别1：注册函数违规业务逻辑（耗时）」）整改引擎。
 
 整改规范：nm_register_func 的 Init 回调尽量只做函数映射（导出面构建），
 业务初始化挪到显式导出的 init() 接口，由 ArkTS 侧在首次使用前调用。
 
-整改形态（与扫描技能术语一致）：
+整改形态（与 rulebook 术语一致）：
 
   改写前（注册回调内业务动作——so 被 dlopen 即执行）：
       static napi_value Init(napi_env env, napi_value exports)
@@ -28,14 +28,16 @@
       static napi_value Init(napi_env env, napi_value exports)
       {
           napi_property_descriptor desc[] = {
-              ...
-              DECLARE_NAPI_FUNCTION("init", ExplicitInit),   // ← 自动挂载
+              ...,
+              // ← 自动挂载（显式 8 字段展开；SDK 无 DECLARE_NAPI_FUNCTION 宏——
+              //    反幻觉纪律：模板只用 SDK 真实存在的 API，禁止引用未验证宏）
+              { "init", nullptr, ExplicitInit, nullptr, nullptr, nullptr, napi_default, nullptr },
           };
           napi_define_properties(env, exports, ...);
           return exports;
       }
 
-语句分类（对齐扫描技能 rulebook S-02/S-03/M-19/M-23）：
+语句分类（对齐 rulebook S-02/S-03/M-19/M-23）：
   KEEP（导出面构建，保留）：
     - napi 导出面 API（napi_property_descriptor/napi_define_properties/
       napi_create_function/napi_define_class/napi_set_named_property/napi_wrap/
@@ -59,7 +61,8 @@
   H4 init 导出名与 C++ 函数名无冲突
   H5 注册风格可识别（描述符数组 / napi_set_named_property / BindNativeFunction）
   H6 注册回调可定位且函数体可完整提取（--callback / --at-line / nm_register_func）
-  H7 改写后自校验：花括号配平、迁移语句零丢失、回调区零残留、init 挂载就位
+  H7 改写后自校验：花括号配平、迁移语句零丢失、回调区零残留、init 挂载就位、
+     描述符前项尾逗号、生成行未验证宏黑名单（DECLARE_NAPI_* 等未在 sysroot 验证的宏）
 
 策略边界（重要）：
   - 应用工程内模块（nm_modname == "entry" / libentry.so）：调用方在同工程，
@@ -74,8 +77,10 @@ Usage:
 """
 import argparse
 import difflib
+import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 
@@ -375,7 +380,11 @@ def extract_local_names(stmts):
 
 
 def ident_tokens(text):
-    return set(re.findall(r'\b[A-Za-z_]\w*\b', text))
+    cleaned = re.sub(r'//.*$', '', text, flags=re.MULTILINE)
+    cleaned = re.sub(r'/\*.*?\*/', '', cleaned, flags=re.DOTALL)
+    cleaned = re.sub(r'"(?:\\.|[^"\\])*"', '""', cleaned)
+    cleaned = re.sub(r"'(?:\\.|[^'\\])*'", "''", cleaned)
+    return set(re.findall(r'\b[A-Za-z_]\w*\b', cleaned))
 
 
 def classify_callback(text, cb):
@@ -488,6 +497,25 @@ def classify_callback(text, cb):
                     owner['note'] = ('纠缠簇：声明的局部变量 %s 被回调内其他语句'
                                      '（L%d 起）引用——整簇人工迁移' % (name, st['abs']))
 
+    # ---- 反向纠缠：MOVE 语句引用被保留语句（KEEP/?）声明的局部变量 → 降级保留 ----
+    # （只迁使用点会留下悬空引用——`pthread_t t;` 留守 Init 而 pthread_create(&t,…)
+    #   迁走必然编译失败；H2 原只拦 exports/数据流，未拦保守保留的普通局部声明）
+    stay_local_owner = {}
+    for st in stmts:
+        if st['cls'] in ('KEEP', '?'):
+            for name in extract_local_names([st]):
+                stay_local_owner[name] = st
+    for st in stmts:
+        if st['cls'] != 'MOVE':
+            continue
+        inter = ident_tokens(st['text']) & set(stay_local_owner)
+        inter -= set(extract_local_names([st]))       # 自声明的局部不算
+        if inter:
+            st['cls'] = '?'
+            st['note'] = ('引用保留语句声明的局部变量 %s（纠缠）——迁走会产生'
+                          '悬空引用（编译失败），保留待人工整改'
+                          % ','.join(sorted(inter)))
+
     # ---- 保留信号第三出口（E-15）：MOVE 语句注册信号 → 按信号号可解析性分流 ----
     # reserved：命中引擎/musl 保留段 → 不迁移（降级保留），转设计评审；
     # plain：可解析且非保留段 → 保持 MOVE，附轻量提示；
@@ -523,6 +551,60 @@ def classify_callback(text, cb):
 # ==================== 注册风格与改写 ====================
 
 DESC_ARRAY_RE = re.compile(r'\bnapi_property_descriptor\s+\w+\s*\[\s*\]\s*=')
+# 反幻觉宏黑名单：未在 OHOS SDK sysroot 中验证存在、但常被模型幻觉引用的注册宏。
+# 只用于扫描引擎「生成的行」（new_func / mount_note），禁止扫用户既有回调体
+# （用户可能合法地自定义同名宏）。
+HALLUCINATED_MACRO_RE = re.compile(r'\bDECLARE_NAPI_(?:FUNCTION|GETTER|SETTER|PROPERTY'
+                                   r'|ASYNC_FUNCTION|ASYNC_WORK|CLASS)\b')
+
+
+def _append_comma_to_prev_entry(out):
+    """给 desc 数组中 init 条目的前一条目行补尾逗号。
+
+    三边界：
+    - 前一非空行是数组开行（`... = {`）或无任何条目 → 不补（空数组豁免）；
+    - 前一条目带行尾 `//` 注释 → 逗号插在注释文本之前（`{...}, // xxx`）；
+    - 前一条目与 `};` 同行等多条目同行风格 → 在行内最后一个 `}` 后仍适用本函数
+      （本函数按「行」处理；行内多 `}` 时补在最后一个 `}` 之后、注释之前）。
+    返回 (new_out, added)：added=False 表示空数组豁免。
+    """
+    prev = len(out) - 1
+    while prev >= 0 and not out[prev].strip():
+        prev -= 1
+    if prev < 0:
+        return out, False
+    ln = out[prev]
+    stripped = ln.strip()
+    # 数组开行（`napi_property_descriptor desc[] = {`）不能补逗号
+    if DESC_ARRAY_RE.search(ln):
+        return out, False
+    # 已以逗号结尾（注释前）→ 无需补
+    if _ends_with_comma_before_comment(stripped):
+        return out, False
+    # 插入点：注释前代码段最后一个「条目收尾 }」之后。
+    # 同行多条目 + `};` 收尾风格（`{a},{b} };`）须跳过数组收尾 `}`——
+    # 直接 rfind('}') 会补成 `},;`（编译错误）。
+    cmt = re.search(r'//', ln)
+    code = ln[:cmt.start()] if cmt else ln
+    close_pos = code.rstrip().rfind('};')
+    if close_pos >= 0:
+        idx = code.rfind('}', 0, close_pos)
+    else:
+        idx = code.rfind('}')
+    if idx < 0:
+        idx = len(code.rstrip()) - 1 if code.rstrip() else -1
+    if idx < 0:
+        return out, False
+    new_ln = ln[:idx + 1] + ',' + ln[idx + 1:]
+    out[prev] = new_ln
+    return out, True
+
+
+def _ends_with_comma_before_comment(stripped):
+    """判断字符串是否已以逗号收尾（忽略尾随 // 注释）。"""
+    m = re.search(r'//', stripped)
+    code = stripped[:m.start()].rstrip() if m else stripped.rstrip()
+    return code.endswith(',')
 BIND_RE = re.compile(r'\bBindNativeFunction\s*\(\s*(\w+)\s*,\s*(\w+)\s*,\s*"'
                      r'([^"]+)"\s*,\s*(\w+)\s*,')
 SET_NP_RE = re.compile(r'\bnapi_set_named_property\s*\(')
@@ -575,7 +657,11 @@ def build_rewrite(lines, cb, stmts, func_name, init_name, comment_lines,
                 in_arr = True
             if in_arr and not inserted:
                 if ln.strip().endswith('};') and ln.count('{') < ln.count('}'):
-                    out.append('        DECLARE_NAPI_FUNCTION("%s", %s),'
+                    # 插入 init 条目前给前一条目补尾逗号
+                    # （空数组豁免 / 行尾注释插注释前 —— _append_comma_to_prev_entry）
+                    out, _ = _append_comma_to_prev_entry(out)
+                    out.append('        { "%s", nullptr, %s, nullptr, nullptr,'
+                               ' nullptr, napi_default, nullptr },'
                                % (init_name, func_name))
                     inserted = True
                     in_arr = False
@@ -588,7 +674,8 @@ def build_rewrite(lines, cb, stmts, func_name, init_name, comment_lines,
         if not inserted:
             return None, [], '描述符数组挂载点未找到（H5）'
         new_cb_body = out
-        mount_note = 'DECLARE_NAPI_FUNCTION("%s", %s) 已加入描述符数组' % (init_name, func_name)
+        mount_note = ('描述符数组已挂载 init 导出 "%s"（显式 8 字段展开，'
+                      '前条目尾逗号已补齐）' % init_name)
     elif style == 'bind':
         m = BIND_RE.search('\n'.join(new_cb_body))
         if not m:
@@ -660,7 +747,87 @@ def build_rewrite(lines, cb, stmts, func_name, init_name, comment_lines,
 
 # ==================== 校验与辅助 ====================
 
+def _find_ndk_candidate():
+    """定位 DevEco NDK clang++（Windows/常见安装路径）。找不到返回 None。"""
+    candidates = []
+    sdk = os.environ.get('DEVECO_SDK_HOME')
+    if sdk:
+        candidates.append(os.path.join(sdk, 'default', 'openharmony', 'native'))
+    candidates.append(r'D:\Program Files\Huawei\DevEco Studio\sdk\default\openharmony\native')
+    for native in candidates:
+        cc = os.path.join(native, 'llvm', 'bin', 'clang++.exe')
+        if os.path.isfile(cc):
+            return cc, os.path.join(native, 'sysroot')
+    return None
+
+
 def check_syntax(path, extra_inc=None):
+    """语法检查。优先级：
+    1. 仓库/构建目录 compile_commands.json → 复用目标文件完整命令行（真 flags）；
+    2. DevEco NDK clang++（--target=aarch64-linux-ohos + --sysroot）；
+       （不带 --target/--sysroot 的裸 NDK 调用会因缺系统能力报错，禁止使用）
+    3. PATH 上 clang++/g++（-std=c++17；OHOS 头缺失视为环境限制）。
+    """
+    # --- 1. compile_commands.json（最真实：含 --target/--sysroot/-D 完整 flags）---
+    ccjson = None
+    for d in ('build', 'out', '.'):
+        p = os.path.join(os.path.dirname(os.path.abspath(path)), d,
+                         'compile_commands.json')
+        if os.path.isfile(p):
+            ccjson = p
+            break
+    if ccjson is None:
+        for root, _, files in os.walk(os.path.dirname(os.path.abspath(path))):
+            if 'compile_commands.json' in files:
+                ccjson = os.path.join(root, 'compile_commands.json')
+                break
+    if ccjson:
+        try:
+            import json
+            with open(ccjson, encoding='utf-8') as f:
+                entries = json.load(f)
+            base = os.path.basename(path)
+            entry = next((e for e in entries
+                          if os.path.basename(e.get('file', '')) == base), None)
+            if entry:
+                cmd = shlex.split(entry.get('command') or
+                                  ' '.join(entry.get('arguments', [])))
+                cmd = [c for c in cmd if c not in ('-c', '-o', path)]
+                if '-fsyntax-only' not in cmd:
+                    cmd.append('-fsyntax-only')
+                cmd.append(path)
+                r = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
+                real = [l for l in (r.stdout + r.stderr).splitlines()
+                        if re.match(r'^\S+:\d+:\d+: error:', l)]
+                if r.returncode == 0 and not real:
+                    return True, '✔ 语法检查通过（compile_commands.json 完整命令行）'
+                if real:
+                    return False, '❌ 语法错误：\n' + '\n'.join(real[:12])
+        except (OSError, ValueError, subprocess.TimeoutExpired):
+            pass
+
+    # --- 2. DevEco NDK clang++（--target + --sysroot 必须）---
+    ndk = _find_ndk_candidate()
+    if ndk:
+        cc, sysroot = ndk
+        try:
+            cmd = [cc, '-fsyntax-only', '-std=c++17', '-x', 'c++',
+                   '--target=aarch64-linux-ohos', '--sysroot=%s' % sysroot]
+            for inc in (extra_inc or []):
+                cmd += ['-I', inc]
+            cmd.append(path)
+            r = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
+            real = [l for l in (r.stdout + r.stderr).splitlines()
+                    if re.match(r'^\S+:\d+:\d+: error:', l)
+                    and 'file not found' not in l]
+            if r.returncode == 0 and not real:
+                return True, '✔ 语法检查通过（NDK clang++ aarch64-linux-ohos）'
+            if real:
+                return False, '❌ 语法错误：\n' + '\n'.join(real[:12])
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+
+    # --- 3. PATH clang++/g++ 兜底 ---
     for cc in ('clang++', 'g++'):
         if subprocess.run(['which', cc], capture_output=True).returncode == 0:
             cmd = [cc, '-fsyntax-only', '-std=c++17', '-x', 'c++', path]
@@ -946,7 +1113,26 @@ def main():
         ('回调区零残留', not residue, '残留 %d 条' % len(residue)),
         ('init 挂载就位', ('"%s"' % args.init_name) in '\n'.join(info['new_cb_body']),
          '回调体内导出名引用已存在'),
+        ('生成行未验证宏黑名单',
+         not (HALLUCINATED_MACRO_RE.search('\n'.join(info['new_func']))
+              or HALLUCINATED_MACRO_RE.search(info['mount_note'])),
+         '只扫引擎生成行（new_func + mount_note，不扫用户既有回调体）；'
+         'DECLARE_NAPI_* 未在 sysroot 中验证存在，命中即拒绝写入'),
     ]
+    if info['style'] == 'desc-array':
+        # init 条目前一条目必须以逗号收尾（注释前）；无前条目（空数组）豁免
+        init_ln = ('{ "%s", nullptr, %s, nullptr, nullptr, nullptr, napi_default, nullptr },'
+                   % (args.init_name, func_name))
+        cb_lines = [ln.strip() for ln in info['new_cb_body']]
+        try:
+            i = next(idx for idx, ln in enumerate(cb_lines) if ln.startswith('{ "%s"' % args.init_name))
+            prev = next((cb_lines[j] for j in range(i - 1, -1, -1) if cb_lines[j]), '')
+        except StopIteration:
+            i, prev = -1, ''
+        comma_ok = (i < 0) or (prev == '' ) or DESC_ARRAY_RE.search(prev) \
+            or _ends_with_comma_before_comment(prev)
+        checks.append(('描述符前项尾逗号', comma_ok,
+                       'init 条目前一条目以 , 收尾（空数组豁免）；前项：`%s`' % prev[:60]))
     if wrap_once:
         checks.append(('call_once 包装就位',
                        'std::call_once(onceFlag' in '\n'.join(info['new_func']),

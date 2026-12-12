@@ -1,0 +1,14 @@
+// module.json5 片段 - RAG 知识问答所需的权限与配置声明
+// 放置位置：entry/src/main/module.json5
+{
+  "module": {
+    "name": "entry",
+    "type": "entry",
+    // 申请网络权限：streamChat中需要开发者实现与LLM交互的功能，因此需要为应用申请网络权限
+    "requestPermissions": [
+      {
+        "name": "ohos.permission.INTERNET"
+      }
+    ]
+  }
+}

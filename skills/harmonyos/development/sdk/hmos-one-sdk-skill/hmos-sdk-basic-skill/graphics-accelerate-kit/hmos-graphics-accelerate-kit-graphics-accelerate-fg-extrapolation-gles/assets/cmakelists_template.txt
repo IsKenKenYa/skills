@@ -1,0 +1,30 @@
+cmake_minimum_required(VERSION 3.10.2)
+project(frame_generation_gles_demo)
+
+set(CMAKE_CXX_STANDARD 14)
+
+find_library(
+    # Sets the name of the path variable.
+    framegeneration-lib
+    # Specifies the name of the NDK library that you want CMake to locate.
+    libframegeneration.so
+)
+
+find_library(
+    GLESv3-lib
+    libGLESv3.so
+)
+
+add_executable(frame_generation_demo
+    src/main.cpp
+    src/frame_generation_gles.cpp
+)
+
+target_link_libraries(frame_generation_demo PUBLIC
+    ${framegeneration-lib}
+    ${GLESv3-lib}
+)
+
+target_include_directories(frame_generation_demo PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+)

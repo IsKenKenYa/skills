@@ -19,14 +19,14 @@ ArkUIDumpViewer 是一款 ArkUI 组件树内存分析工具。它将 ArkUI 性�
 
 ### 2.1 安装
 
-发布版为 npm 包 `arkui-dump-viewer-1.0.0.tar.gz`，支持全局安装或直接运行：
+发布版为 npm 离线包 `arkui-dump-viewer-<version>.tgz`（当前 1.2.2，随 skill 的 `assets/` 分发），支持全局安装后直接运行：
 
 ```bash
-# 全局安装
-npm install -g arkui-dump-viewer-1.0.0.tar.gz
+# 全局安装（skill 场景由 scripts/install.sh 自动完成，无需手动执行）
+npm install -g arkui-dump-viewer-<version>.tgz
 
-# 或不安装直接运行
-npx arkui-dump-viewer-1.0.0.tar.gz <input> [options]
+# 安装后直接运行
+arkui-dump-viewer <input> [options]
 ```
 
 ### 2.2 命令语法
@@ -39,18 +39,19 @@ arkui-dump-viewer <input> [options]
 |------|------|------|--------|
 | `<input>` | — | dump 文件路径或包含 dump 文件的目录（必填） | — |
 | `--csv <path>` | `-c` | 自定义组件内存参考表（memory.csv）路径 | 使用内置参考表 |
-| `--output <dir>` | `-o` | 输出目录 | `./dumps_result_YYYY-MM-DD` |
+| `--output <dir>` | `-o` | 输出目录 | `./arkui_memory_analysis/arkui_dump_viewer` |
 | `--version-config <path>` | `-v` | 版本配置文件（version-config.json）路径 | 自动搜索输入目录附近或使用内置配置 |
-| `--incremental` | — | 增量构建：跳过未变化的 dump，仅重新解析变化的应用（**默认行为**） | 默认开启 |
-| `--force` | — | 强制全量构建，忽略缓存 | — |
+| `--schema <path>` | `-s` | 热点 schema JSON（可选，来自 arkui-memory-analysis skill），命中节点在 HTML 中高亮 | — |
 | `--help` | `-h` | 显示帮助信息 | — |
+
+> **注意**：`--force` / `--incremental` / `--target` 是**源码仓 tsx 工作流**（`npm run build:incremental` 等）的参数，CLI（arkui-dump-viewer 命令）不支持。CLI 每次运行均为全量解析（每次结果确定性一致）。
 
 ### 2.3 输入模式
 
 根据 `<input>` 参数自动判断：
 
 - **单文件模式**：传入 `.dump` 文件路径，工具自动创建临时目录处理，应用名取文件名
-- **目录模式**：传入目录路径，自动扫描其中的 dump 文件（支持第 4 章所述的三种目录结构和版本层布局）
+- **目录模式**：传入目录路径，自动扫描其中的 dump 文件（支持第 4 章所述的三种目录结构和版本层布局；**目录直接放置的散装 .dump 文件也会被识别**，按目录名归入虚拟应用）
 
 ### 2.4 输出产物
 
@@ -69,25 +70,22 @@ arkui-dump-viewer <input> [options]
 
 ### 2.5 增量构建
 
-工具默认使用增量构建模式：首次运行时执行全量构建，后续运行仅重新解析发生变化的 dump 文件，从缓存的累加器数据重建聚合输出。
+CLI（arkui-dump-viewer 命令）每次运行均执行全量解析，结果确定性一致；运行会写出 `build-manifest.json` 缓存清单。
 
-**工作原理**：
-- 首次构建生成 `build-manifest.json`，记录每个应用的 dump 文件修改时间和解析结果摘要
-- 后续构建对比 dump 文件的 `mtime`，跳过未变化的文件，仅重新解析变化的应用
-- XLSX、index.html 等聚合产物始终从累积数据重建，确保数据一致性
-- SVG 图表仅对变化的应用重新生成
+**增量/定向构建**属于**源码仓 tsx 工作流**（在 ArkUIDumpViewer 仓内通过 npm scripts 使用）：
 
-**缓存目录**：增量构建使用 `dumps_result_latest` 符号链接指向的目录（或 `--output` 指定的目录）作为缓存位置。
-
-**强制全量**：使用 `--force` 可忽略缓存，强制重新解析所有 dump 文件。
-
-**定向更新**：使用 `--target <版本/应用>` 可指定只更新某个版本或应用的 dump 数据，其他应用直接复用缓存：
+- `npm run build:incremental`：跳过未变化的 dump，仅重新解析变化的应用（通过 `build-manifest.json` 中的 mtime 对比判断）
+- `npm run build`（加 `--force`）：强制全量重建，忽略缓存
+- `npm run build:target <版本/应用>`：仅重新解析指定版本或应用，其他应用复用缓存
 
 | 用法 | 说明 |
 |------|------|
-| `--target B032/抖音` | 仅重新解析 B032 版本的抖音应用 |
-| `--target B033` | 重新解析 B033 版本下的所有应用 |
-| `--target 无版本/wexin` | 重新解析"无版本"分组下的 wexin |
+| `npm run build:target -- B032/抖音` | 仅重新解析 B032 版本的抖音应用 |
+| `npm run build:target -- B033` | 重新解析 B033 版本下的所有应用 |
+
+**缓存目录**：增量构建使用 `dumps_result_latest` 符号链接指向的目录（CLI 用 `--output`、源码仓 tsx 工作流用 `--output-dir` 指定的目录）作为缓存位置。
+
+**强制全量**：源码仓工作流使用 `npm run build`（默认全量）；CLI 无需强制（每次均全量）。
 
 **仅生成汇总表**：使用 `--xlsx <版本>` 可从缓存的 `build-manifest.json` 数据直接生成指定版本的 XLSX，无需重新解析 dump 文件：
 
@@ -102,26 +100,17 @@ arkui-dump-viewer <input> [options]
 ### 2.6 使用示例
 
 ```bash
-# 首次运行：全量构建（自动）
+# 构建（CLI 每次均为全量解析，结果确定性一致）
 arkui-dump-viewer ./dumps
-
-# 后续运行：增量构建（自动，仅重新解析变化的 dump）
-arkui-dump-viewer ./dumps
-
-# 强制全量重建
-arkui-dump-viewer ./dumps --force
-
-# 定向更新：仅重新解析 B032 版本的抖音
-arkui-dump-viewer ./dumps --target B032/抖音
-
-# 定向更新：重新解析 B033 版本所有应用
-arkui-dump-viewer ./dumps --target B033
 
 # 指定自定义内存参考表和输出目录
 arkui-dump-viewer ./dumps -c custom-memory.csv -o ./my-results
 
 # 指定版本配置文件
 arkui-dump-viewer ./dumps --version-config ./version-config.json
+
+# 携带热点 schema 高亮（skill 报告流水线内部即此用法）
+arkui-dump-viewer ./dumps --schema ./arkui-memory-schema.json -o ./out
 
 # 处理单个 dump 文件
 arkui-dump-viewer photo.dump
@@ -565,4 +554,4 @@ A：在用例目录下放置 `operationRecord.txt` 文件，工具会自动解�
 A：单击聚合节点，左侧会展开该类组件的明细表，列出每个实例的 ID、compid、状态、尺寸、内存、DMA 等信息。Image 类型额外显示 URL 类型（pixmapID/SVG）、原始尺寸和优化建议。
 
 **Q：增量构建和全量构建有什么区别？**
-A：增量构建（默认）跳过未变化的 dump 文件，仅重新解析发生变化的 app，从缓存重建聚合输出。首次运行为全量构建，后续自动增量。使用 `--force` 可强制全量重建。增量构建通过 `build-manifest.json` 中的 mtime 对比判断文件是否变化。
+A：CLI（arkui-dump-viewer 命令）每次运行均为全量解析，结果确定性一致。增量构建（跳过未变化 dump、按 mtime 复用缓存）与定向更新（--target）属于源码仓 tsx 工作流：`npm run build:incremental` / `npm run build:target`，详见 2.5 节。

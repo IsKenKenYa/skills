@@ -1,0 +1,14 @@
+{
+    "coreferencePrompt": {
+        "system": "This is a coreference system prompt.",
+        "user": " This is a coreference user prompt.\nPrompt history: {history}; Prompt input: {input}."
+    },
+    "extractionPrompt": {
+        "system": "This is extraction system prompt.",
+        "user": " This is extraction user prompt.\nPrompt question: {question}. "
+    },
+    "answerPrompt": {
+        "system": "This is answer system prompt.",
+        "user": " This is answer user prompt.\nPrompt history: {history};Prompt time: {time};Prompt query: {query};Prompt retrieval: {retrieval}."
+    }
+}

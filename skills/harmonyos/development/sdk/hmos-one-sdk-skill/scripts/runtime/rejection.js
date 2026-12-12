@@ -61,6 +61,8 @@ export function computeFeatures(weights, matches) {
 }
 export function decide(features, mode = 'default') {
     const thresholds = THRESHOLDS[validateMode(mode)];
+    if (features.weighted_query_coverage >= 1.0)
+        return { accepted: true, failed_gates: [] };
     const failed_gates = [];
     if (!(features.weighted_bm25 > thresholds.bm25))
         failed_gates.push('bm25');

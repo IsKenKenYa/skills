@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""hmos-arkts-napi-side-effect-checker prescan.
+"""hmos-arkts-napi-side-effect-fixer prescan（阶段 1 初筛/深析）.
 
 单次调用完成漏斗第 1-2 级 + 注册点解析 + 回调定位 + 函数体提取，
 替代「手工 grep 序列 + extract_register_chain.py -R 全仓提取」组合。
@@ -1179,7 +1179,7 @@ def render_module_attribution(attr, deep):
 
 def main():
     ap = argparse.ArgumentParser(
-        description="hmos-arkts-napi-side-effect-checker prescan (funnel 1-2)")
+        description="hmos-arkts-napi-side-effect-fixer prescan (funnel 1-2)")
     ap.add_argument("path", help="directory or single C/C++ file")
     ap.add_argument("--all", action="store_true",
                     help="包含 test/example/sample 目录（默认排除）")

@@ -62,14 +62,14 @@ export function buildMemory(source, tokenizer = new DocumentTokenizer()) {
         segmentationOnly.push(term);
     }
     const meta = {
-        built_at: new Date().toISOString(), total_docs: documents.length,
+        built_at: new Date().toISOString(), built_at_epoch: Date.now() / 1000, total_docs: documents.length,
         avg_doc_length: Math.round(totalLength / documents.length * 100) / 100,
         vocabulary_size: Object.keys(inverted).length, posting_entries: postingEntries,
         postings_format: 'flat_number_array_interleaved', max_tf: maxTf, k1: 1.5, b: .75,
         title_weight: 5, description_weight: 3, breadcrumb_weight: 2, body_weight: 1, path_weight: 1,
         skipped, compression: 'gzip', tokenizer: 'jieba_api', builder_version: BUILDER_VERSION,
         document_order: 'windows-path-components-lowercase',
-        generation: randomUUID(), source: { path: source.path, kind: source.kind, sha256: source.sha256,
+        generation: randomUUID(), source: { kind: source.kind, sha256: source.sha256,
             input_documents: source.documents.length },
     };
     const lexicon = { terms, total_frequency: tokenizer.totalFrequency, jieba_version: '0.42.1',
@@ -205,7 +205,7 @@ export function main(args = process.argv.slice(2)) {
             console.log(`[skip] 索引已是最新（built_at=${String(meta.built_at || 'unknown')}）。使用 --force 强制重建。`);
             return 0;
         }
-        console.log(JSON.stringify(buildIndex(options), null, 2));
+        buildIndex(options);
         return 0;
     }
     catch (error) {

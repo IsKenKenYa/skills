@@ -46,10 +46,13 @@ ls -la */
 | [hmos-arkui-kit-window-floatwindow](02-development/arkui/hmos-arkui-kit-window-floatwindow/SKILL.md) | 悬浮类需求开发：画中画（PiPWindow）、闪控窗（floatView）、闪控球（floatingBall），覆盖分流、接口、查错与写程序 |
 | [hmos-arkui-longtake-transition](02-development/arkui/hmos-arkui-longtake-transition/SKILL.md) | ArkUI 一镜到底转场效果开发 |
 | [hmos-arkui-mvvm-pattern](02-development/arkui/hmos-arkui-mvvm-pattern/SKILL.md) | HarmonyOS ArkUI 的 MVVM 架构技能，指导项目分层设计与数据流规范 |
+| [hmos-arkui-navigation-transition](02-development/arkui/hmos-arkui-navigation-transition/SKILL.md) | 指导开发者为 ArkUI Navigation/NavDestination 配置转场动画 |
 | [hmos-arkui-scenario-development](02-development/arkui/hmos-arkui-scenario-development/SKILL.md) | ArkUI 场景化开发 |
 | [hmos-arkui-statemgt-migration](02-development/arkui/hmos-arkui-statemgt-migration/SKILL.md) | 帮助开发者将 ArkUI 状态管理从 V1 迁移到 V2 |
+| [hmos-arkui-ndk-ui-node-skill](02-development/arkui/hmos-arkui-ndk-ui-node-skill/SKILL.md) | CAPI 混合开发 UI 节点接入，生成工程骨架，并检测常见问题 |
 | [hmos-arkts-deprecated-interface-checker](02-development/arkts/hmos-arkts-deprecated-interface-checker/SKILL.md) | 检查 HarmonyOS 项目中的废弃 SDK 接口并提供修复建议 |
 | [hmos-arkts-knowledge-retriever](02-development/arkts/hmos-arkts-knowledge-retriever/SKILL.md) | 检索 ArkTS 语言指南文档，为代码开发、审查和调试提供语法参考 |
+| [hmos-arkts-napi-side-effect-fixer](02-development/arkts/hmos-arkts-napi-side-effect-fixer/SKILL.md) | 扫描并修复 HarmonyOS 项目中 NAPI 模块加载期副作用，整改并回归验证 |
 | [hmos-ability-insight-intent-generator](02-development/ability/hmos-ability-insight-intent-generator/SKILL.md) | HarmonyOS 意图装饰器代码生成器，根据用户需求自动选择装饰器并生成代码 |
 | [hmos-atomicservice-assistant](02-development/atomic-service/hmos-atomicservice-assistant/SKILL.md) | 为元服务开发提供指导和建议 |
 | [hmos-ascf-assistant](02-development/atomic-service/hmos-ascf-assistant/SKILL.md) | 为ASCF元服务开发提供指导和建议 |
@@ -62,30 +65,31 @@ ls -la */
 
 ### HarmonyOS SDK
 
-| 技能 | 说明                                                                  |
-| --- |---------------------------------------------------------------------|
-| [hmos-one-sdk-skill](02-development/sdk/hmos-one-sdk-skill/SKILL.md) | 鸿蒙SDK高频场景 SKILL集合                                                   |
+| 技能 | 说明                                                                |
+| --- |-------------------------------------------------------------------|
+| [hmos-one-sdk-skill](02-development/sdk/hmos-one-sdk-skill/SKILL.md) | 鸿蒙SDK高频场景 SKILL集合                                                 |
 | [hmos-account-kit-quicklogin-client](02-development/account-kit/hmos-account-kit-quicklogin-client/SKILL.md) | 基于 HarmonyOS Account Kit 提供华为账号一键登录客户端接入指引，实现获取匿名手机号接口与华为账号一键登录组件集成 |
-|[hmos-account-kit-login-api-client](02-development/account-kit/hmos-account-kit-login-api-client/SKILL.md)| 基于 HarmonyOS Account Kit 提供华为自定义按钮登录客户端接入指引                         |
-|[hmos-account-kit-login-button-client](02-development/account-kit/hmos-account-kit-login-button-client/SKILL.md)| 华为 Account Kit "华为账号登录"功能接入技能                                       |
-| [hmos-ads-kit-access](02-development/ads-kit/hmos-ads-kit-access/SKILL.md) | HarmonyOS Ads Kit (广告服务) 开发指南                                       |
-| [hmos-live-view-kit-build-location](02-development/live-view-kit/hmos-live-view-kit-build-location/SKILL.md) | HarmonyOS实况窗（LiveView）代码生成助手                                        |
-| [hmos-map-kit-map-creation](02-development/map-kit/hmos-map-kit-map-creation/SKILL.md) | HarmonyOS Map Kit地图创建开发指南，支持地图组件创建、覆盖物管理、相机控制、图层配置等能力               |
-| [hmos-map-kit-poi-search](02-development/map-kit/hmos-map-kit-poi-search/SKILL.md) | Map Kit位置搜索与POI检索开发指南，适用于直接调用本地SDK接口获取地图元素的场景                       |
-| [hmos-map-kit-route-planning](02-development/map-kit/hmos-map-kit-route-planning/SKILL.md) | Map Kit路径规划开发指南                                                     |
-| [hmos-payment-kit-huawei-payment-integration](02-development/payment-kit/hmos-payment-kit-huawei-payment-integration/SKILL.md) | 华为支付 / 鸿蒙支付服务接入指引                                                   |
-| [hmos-push-kit](02-development/push-kit/hmos-push-kit/SKILL.md) | 华为Push Kit推送服务集成助手（Master Skill/大路由）                                |
-| [hmos-push-kit-background](02-development/push-kit/hmos-push-kit/hmos-push-kit-background/SKILL.md) | 推送后台消息助手                                                            |
-| [hmos-push-kit-notification](02-development/push-kit/hmos-push-kit/hmos-push-kit-notification/SKILL.md) | 发送通知消息助手                                                            |
-| [hmos-push-kit-token](02-development/push-kit/hmos-push-kit/hmos-push-kit-token/SKILL.md) | Push Token 获取助手                                                     |
-| [hmos-push-kit-voip](02-development/push-kit/hmos-push-kit/hmos-push-kit-voip/SKILL.md) | 推送应用内通话消息助手（VOIP）                                                   |
-| [hmos-scan-kit-defaultscan](02-development/scan-kit/hmos-scan-kit-defaultscan/SKILL.md) | 接入华为 Scan Kit 默认界面扫码能力                                              |
-| [hmos-scan-kit-customscan](02-development/scan-kit/hmos-scan-kit-customscan/SKILL.md) | 帮助开发者快速接入华为 Scan Kit 自定义界面扫码能力                                      |
+|[hmos-account-kit-login-api-client](02-development/account-kit/hmos-account-kit-login-api-client/SKILL.md)| 基于 HarmonyOS Account Kit 提供华为自定义按钮登录客户端接入指引                       |
+|[hmos-account-kit-login-button-client](02-development/account-kit/hmos-account-kit-login-button-client/SKILL.md)| 华为 Account Kit "华为账号登录"功能接入技能                                     |
+| [hmos-ads-kit-access](02-development/ads-kit/hmos-ads-kit-access/SKILL.md) | HarmonyOS Ads Kit (广告服务) 开发指南                                     |
+| [hmos-live-view-kit-build-location](02-development/live-view-kit/hmos-live-view-kit-build-location/SKILL.md) | HarmonyOS实况窗（LiveView）代码生成助手                                      |
+| [hmos-map-kit-map-creation](02-development/map-kit/hmos-map-kit-map-creation/SKILL.md) | HarmonyOS Map Kit地图创建开发指南，支持地图组件创建、覆盖物管理、相机控制、图层配置等能力             |
+| [hmos-map-kit-poi-search](02-development/map-kit/hmos-map-kit-poi-search/SKILL.md) | Map Kit位置搜索与POI检索开发指南，适用于直接调用本地SDK接口获取地图元素的场景                     |
+| [hmos-map-kit-route-planning](02-development/map-kit/hmos-map-kit-route-planning/SKILL.md) | Map Kit路径规划开发指南                                                   |
+| [hmos-payment-kit-huawei-payment-integration](02-development/payment-kit/hmos-payment-kit-huawei-payment-integration/SKILL.md) | 华为支付 / 鸿蒙支付服务接入指引                                                 |
+| [hmos-push-kit](02-development/push-kit/hmos-push-kit/SKILL.md) | 华为Push Kit推送服务集成助手（Master Skill/大路由）                              |
+| [hmos-push-kit-background](02-development/push-kit/hmos-push-kit/hmos-push-kit-background/SKILL.md) | 推送后台消息助手                                                          |
+| [hmos-push-kit-notification](02-development/push-kit/hmos-push-kit/hmos-push-kit-notification/SKILL.md) | 发送通知消息助手                                                          |
+| [hmos-push-kit-token](02-development/push-kit/hmos-push-kit/hmos-push-kit-token/SKILL.md) | Push Token 获取助手                                                   |
+| [hmos-push-kit-voip](02-development/push-kit/hmos-push-kit/hmos-push-kit-voip/SKILL.md) | 推送应用内通话消息助手（VOIP）                                                 |
+| [hmos-scan-kit-defaultscan](02-development/scan-kit/hmos-scan-kit-defaultscan/SKILL.md) | 接入华为 Scan Kit 默认界面扫码能力                                            |
+| [hmos-scan-kit-customscan](02-development/scan-kit/hmos-scan-kit-customscan/SKILL.md) | 帮助开发者快速接入华为 Scan Kit 自定义界面扫码能力                                    |
 | [hmos-window-smart-orientation](02-development/window/hmos-window-smart-orientation/SKILL.md) | 窗口旋转策略接入与智感旋转适配，覆盖策略选型、两种设置方式与存量固定策略改造 |
 | [hmos-window-immersive](02-development/window/hmos-window-immersive/SKILL.md) | 窗口沉浸式效果接入，覆盖三种沉浸式方案选型、安全区域避让、系统栏显隐、挖孔避让与自由窗口标题栏沉浸 |
 | [hmos-window-hover-state](02-development/window/hmos-window-hover-state/SKILL.md) | 折叠屏窗口悬停态适配，覆盖悬停监听接入、折痕避让几何、固定操作坞布局、旋转优先级与降级方案 |
 | [hmos-share-kit-gestures-share](02-development/share-kit/hmos-share-kit-gestures-share/SKILL.md) | HarmonyOS 工程接入隔空传送（gesturesShare）的助手 |
 | [hmos-share-kit-knock-share](02-development/share-kit/hmos-share-kit-knock-share/SKILL.md) | Share Kit 碰一碰接入助手 |
+| [hmos-scenario-fusion-kit-smart-fill](02-development/scenario-fusion-kit/hmos-scenario-fusion-kit-smart-fill/SKILL.md)| HarmonyOS智能填充服务技能，实现对复杂表单的一键填充 |
 
 ### 测试
 
@@ -100,7 +104,6 @@ ls -la */
 | 技能 | 说明 |
 | --- | --- |
 | [deveco-autobugfix](04-tools/deveco/deveco-autobugfix/SKILL.md) | 自动执行鸿蒙应用 Bug 全流程修复，涵盖问题复现、根因分析、最小化代码修复、构建编译与运行验证（依赖 deveco-mcp） |
-| [deveco-native-flow](04-tools/deveco/deveco-native-flow/SKILL.md) | 三端一致开发流水线（HarmonyOS/Android/iOS），支持 analyse → plan → coding → build → verify |
 | [deveco-requirement-development](04-tools/deveco/deveco-requirement-development/SKILL.md) | 覆盖鸿蒙应用需求开发全链路（需求调研与 PRD、编码与联调、代码评审） |
 | [deveco-studio-codelinter](04-tools/deveco/deveco-studio-codelinter/SKILL.md) | 对 HarmonyOS 项目运行 DevEco Studio CodeLinter 静态代码检查，解读检查结果并提供修复建议 |
 | [deveco-studio-codescanner](04-tools/deveco/deveco-studio-codescanner/SKILL.md) | 指导使用 codescanner 命令行扫描（ArkTS 23 条 + C++ 27 条资源泄漏规则），覆盖参数与规则配置、SARIF/HTML 结果解读、错误排查与工具安装引导 |
@@ -143,12 +146,14 @@ ls -la */
 | [hmos-jsleak-analysis](06-solutions/stability/hmos-jsleak-analysis/SKILL.md) | 分析 rawheap / heapsnapshot 聚类后的内存对象数据，识别疑似内存泄漏 |
 | [hmos-memleak-analysis](06-solutions/stability/hmos-memleak-analysis/SKILL.md) | 分析 HarmonyOS 源代码（ArkTS、JS、C/C++）以检测内存泄漏 |
 | [hmos-native-memleak-analysis](06-solutions/stability/hmos-native-memleak-analysis/SKILL.md) | 分析 HarmonyOS / OpenHarmony Native内存泄漏问题，定位泄漏根因并输出完整证据链 |
-| [hmos-dfx-analyzer](06-solutions/stability/hmos-dfx-analyzer/SKILL.md) | DFX 故障分析：确定性分诊（AppFreeze / CppCrash / JSCrash）+ 非崩溃白屏 source-first 分析，HTML 报告落盘与批量合并分析，融合并替代原 hmos-runtime-fix-skill |
+| [hmos-dfx-analyzer](06-solutions/stability/hmos-dfx-analyzer/SKILL.md) | DFX 故障分析：确定性分诊（AppFreeze / CppCrash / JSCrash）+ 非崩溃白屏 source-first 分析 + 冷启动性能分析（/profile），HTML 报告落盘与批量合并分析，融合并替代原 hmos-runtime-fix-skill |
 
 ### 特性集成
 | 技能 | 说明 |
 | --- | --- |
 | [hmos-app-continuity-skill](06-solutions/feature-integration/hmos-app-continuity-skill/SKILL.md) | 为现有项目快速接入应用接续能力 |
+| [hmos-ability-backup-restore](06-solutions/feature-integration/hmos-ability-backup-restore/SKILL.md) | 为现有项目增量接入 UIAbility 备份恢复（页面栈恢复/断点续读）：扫描工程、逐页可行性评估、选型改码、输出适配报告与测试指导 |
+| [hmos-wave-wheel-skill](06-solutions/feature-integration/hmos-wave-wheel-skill/SKILL.md) | 为现有项目快速接入波轮菜单（PenKit 手写笔轻捏唤出的环形悬浮菜单），覆盖 API 版本核验、HAR 注入、最小增量改码、testShow 模拟验证与交付报告，支持评估排查与清理重装 |
 
 ### 审查
 

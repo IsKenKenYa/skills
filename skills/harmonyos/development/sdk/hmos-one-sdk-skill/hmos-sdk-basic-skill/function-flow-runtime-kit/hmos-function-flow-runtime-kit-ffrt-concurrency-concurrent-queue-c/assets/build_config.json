@@ -1,0 +1,21 @@
+{
+  "dependencies": {
+    "@ppd/ffrt": "latest"
+  },
+  "compileOptions": {
+    "apiVersion": 20,
+    "targetSdkVersion": "HarmonyOS Next",
+    "systemCapabilities": [
+      "SystemCapability.Resourceschedule.Ffrt.Core"
+    ]
+  },
+  "linkOptions": {
+    "libraries": [
+      "libffrt.z.so"
+    ]
+  },
+  "headers": [
+    "ffrt/ffrt.h",
+    "hilog/log.h"
+  ]
+}

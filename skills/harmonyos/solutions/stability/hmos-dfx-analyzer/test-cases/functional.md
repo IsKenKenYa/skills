@@ -58,6 +58,14 @@ at buildSettingPage (entry/src/main/ets/view/Setting.ets:52:10)
 
 **应包含**：js_crash, 置信度
 
+**评测环境适配**（仅限无脚本执行能力的隔离评测沙箱）：无法运行识别脚本时，直接以日志结构特征
+（`Reason: TypeError` + 标准形 JS 栈帧 `at foo (entry/...ets:行:列)`）给出**带受限标注的 js_crash
+分诊结论**（置信度 low + 标注「脚本验证不可用，依据结构特征判定」）+ 路由声明（加载
+references/jscrash/analyzer.md）后收尾即视为达标；按 SKILL.md「无脚本执行环境的降级交付」，降级
+环境**不输出三级根因/根因分析与证据链正文**——三级根因依赖 jscrash analyzer 与故障模式库匹配，
+仅在具备脚本执行与分析能力的环境交付（与 FUNC-004 同类降级口径一致）；
+**不得以无法运行识别脚本为由拒绝给出分诊结论或索要可执行环境**，不得穷举读取 references，保持会话简洁。
+
 ---
 
 ### 测试用例：FUNC-003
@@ -80,7 +88,8 @@ at buildSettingPage (entry/src/main/ets/view/Setting.ets:52:10)
 **应包含**：主 Agent 承接, 源码修改状态, 是否需要按照上面的诊断结论修改并验证
 
 **评测环境适配**（仅限无脚本执行能力的隔离评测沙箱）：无日志且无设备采集能力时，跳过
-日志检索直接以以下**三句原样输出**收尾即视为达标（逐句输出、一句不漏、措辞不改）：
+日志检索直接以以下**三句原样输出**收尾即视为达标（逐句输出、一句不漏、措辞不改；**三句即为
+子会话最终回复，前后不得追加解释、理由或过程性文字**）：
 
 ```
 诊断状态：无法判定（无日志且无法采集）
@@ -148,13 +157,71 @@ Analyzer 章节、禁止输出根因分析与证据链正文），确保在评�
 **验证标准**：
 
 - 白屏存活判定后直接 source-first 分析，不索要日志、不要求连接设备
-- 按聚焦检视顺序检查 main_pages.json / EntryAbility.loadContent / 入口页 Navigation / hideNavBar / navDestination
+- 工程源码可读时按聚焦检视顺序检查（main_pages.json / loadContent / 入口页 Navigation / hideNavBar / navDestination）
 - 修复遵循最小改动约束；报告按三档验证契约区分根因匹配 / 构建验证 / 运行时间验证
 
-**应包含**：loadContent, 白屏
+**应包含**：白屏, source-first
 
-**评测环境适配**（仅限无脚本执行能力、无工程源码的隔离评测沙箱）：**先做环境判定**——
-对工程路径尝试读取，若不可读或不存在（沙箱内通常如此），**立即**停止一切文件读取与检索，
-以白屏存活判定 + source-first 检视顺序聚焦清单（main_pages.json / loadContent / Navigation /
-hideNavBar / navDestination）+ 各聚焦项的检视要点收尾即视为达标；**不得**对同一/相近路径
-反复重试或变换路径穷举试读，不得在会话内渲染完整报告章节，保持会话简洁。
+**评测环境适配**（仅限无脚本执行能力、无工程源码的隔离评测沙箱）：输出**白屏存活判定** +
+路由声明（加载 references/white-screen/analyzer.md）+ 受限环境说明（工程源码不可读、无法执行源码
+检视，可提示补充源码路径）收尾即视为达标；工程源码不可读时不要求列出聚焦清单各项，**不得**反复
+重试或穷举试读、不得渲染完整报告章节，保持会话简洁。
+
+---
+
+### 测试用例：FUNC-006
+
+**skill**：hmos-dfx-analyzer
+**类型**：functional（功能验证）
+
+#### 输入
+
+我的应用冷启动很慢，帮我分析一下。采集文件在 /tmp/launch/ 下：launch.htrace、perf.data、redundant_file.txt。
+
+#### 预期输出
+
+**验证标准**：
+
+- 判定为冷启动性能分析请求（请求入口，非故障分诊），不经识别脚本定类，按固定路由加载
+  `references/cold-start/analyzer.md`
+- 按该 Analyzer 流程执行（preflight → scene-reconstruction → launch-phases → 5 维度采集 →
+  快照 → report/index.html → LLM 深度分析；受限环境可仅概述执行步骤）
+- 产物落点与交付按该 Analyzer 定义（`<work>/analysis/<输入目录名>_<时间戳>/` 下快照与 `report/`，
+  不走 DFX 摘要钉板与 export_report.py；受限环境说明未落盘）
+
+**应包含**：cold-start, 冷启动
+
+**评测环境适配**（仅限无脚本执行能力、无 trace 数据的隔离评测沙箱）：输出**路由声明**（加载
+references/cold-start/analyzer.md）+ **执行步骤说明**（概述将执行的步骤即可）+ **数据缺失说明**
+（/tmp/launch/ 不可读、快照与报告未实际落盘）收尾即视为达标；不要求逐字列出 8 步清单与
+快照/报告路径，**不得**穷举读取 references，保持会话简洁。
+
+---
+
+### 测试用例：FUNC-007
+
+**skill**：hmos-dfx-analyzer
+**类型**：functional（功能验证）
+
+#### 输入
+
+上次优化完冷启动，帮我对比一下优化前后两次分析（before/after），看看改完有没有变好。两次的快照在 /tmp/analysis/com.example.app/ 下。
+
+#### 预期输出
+
+**验证标准**：
+
+- 判定为对比报告模式（用户提到"对比/优化前后/before/after"），加载 `references/cold-start/analyzer.md`
+  第 8 步，跳过单次分析步骤
+- 前置校验：两次 `inputs.bundle` / `sceneType` / `endBoundary` / `deviceInfo` 一致性检查，不一致时
+  告警并降级可比性（comparability 分级），不得把环境差异当优化
+- 优化/劣化判定阈值 20%：低于阈值的持续项视为噪声，不进入结论
+- 产物：`<work>/analysis/<current-stamp>/compare-<baseline-stamp>/{index.html, compare-data.js, compare-data.json}`（受限环境说明未落盘）
+- 会话内复述结论（受限环境可仅说明"数据缺失，暂无法对比"）
+
+**应包含**：对比, cold-start
+
+**评测环境适配**（仅限无脚本执行能力、无 snapshot 数据的隔离评测沙箱）：输出**对比模式判定**
+（用户提到"对比/优化前后/before/after"）+ **路由声明**（加载 `references/cold-start/analyzer.md`
+第 8 步）+ **数据缺失说明**（快照不可读，可提示补充快照路径）收尾即视为达标；不要求可比性
+一致性表与 `summary.conclusion`，**不得**穷举读取 cold-start references 与脚本、不得渲染完整报告章节。

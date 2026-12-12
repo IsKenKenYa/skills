@@ -1,0 +1,73 @@
+{
+  "component": "HdsTabs",
+  "version": "6.1.0(23)",
+  "barFloatingStyle": {
+    "barWidth": {
+      "smallWidth": 200,
+      "mediumWidth": 300,
+      "largeWidth": 400
+    },
+    "barBottomMargin": 28,
+    "gradientMask": {
+      "maskColor": "#66F1F3F5",
+      "maskHeight": 92
+    },
+    "systemMaterialEffect": {
+      "materialType": "IMMERSIVE",
+      "materialLevel": "ADAPTIVE"
+    },
+    "miniBar": {
+      "enabled": true,
+      "builderFunction": "miniBarBuilder"
+    }
+  },
+  "basicAttributes": {
+    "barOverlap": true,
+    "barPosition": "End",
+    "vertical": false
+  },
+  "tabs": [
+    {
+      "index": 0,
+      "tabBar": {
+        "icon": "$r('sys.media.ohos_ic_public_clock')",
+        "text": "Green"
+      }
+    },
+    {
+      "index": 1,
+      "tabBar": {
+        "icon": "$r('sys.media.wifi_router_fill')",
+        "text": "Blue"
+      }
+    },
+    {
+      "index": 2,
+      "tabBar": {
+        "icon": "$r('sys.media.ohos_ic_public_clock')",
+        "text": "Yellow"
+      }
+    }
+  ],
+  "materialTypes": [
+    "IMMERSIVE",
+    "COMPONENT_ULTRA_THICK",
+    "COMPONENT_THICK",
+    "COMPONENT_MEDIUM",
+    "COMPONENT_THIN",
+    "COMPONENT_ULTRA_THIN"
+  ],
+  "materialLevels": [
+    "ADAPTIVE",
+    "HIGH",
+    "MEDIUM",
+    "LOW"
+  ],
+  "supportedDevices": [
+    "phone",
+    "tablet"
+  ],
+  "unsupportedDevices": [
+    "tv"
+  ]
+}

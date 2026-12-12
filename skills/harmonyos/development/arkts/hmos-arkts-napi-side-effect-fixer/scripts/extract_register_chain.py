@@ -23,7 +23,7 @@ InitHttpModule / ...) — a callback named InitHttpModule registered via
 Known boundary — header-defined callbacks: this script only searches
 implementation files (.cpp/.cc/.cxx/.c); a callback defined in a header is
 reported UNRESOLVED. The agent must then follow the #include chain
-(include-follow, see references/rulebook.md §4.4 M-17「符号解析」) before
+(include-follow, see references/rulebook.md §4.4「回调与符号解析」) before
 finalizing the 待人工确认 entry.
 
 Output: markdown on stdout. Exit code 0 even with UNRESOLVED items
@@ -313,7 +313,7 @@ def main():
                         break
             if d is None:
                 unresolved.append((path, name))
-                print("- callback `%s` (from %s): **UNRESOLVED** — not defined in input/root（头文件定义场景先按 include-follow 处理，见 rulebook.md §4.4 M-17「符号解析」）; 人工处理，禁止静默跳过" % (name, how))
+                print("- callback `%s` (from %s): **UNRESOLVED** — not defined in input/root（头文件定义场景先按 include-follow 处理，见 rulebook.md §4.4「回调与符号解析」）; 人工处理，禁止静默跳过" % (name, how))
                 continue
             if where == "same file":
                 body, _, _ = extract_span(src, masked, d[0], d[2], args.max_body)

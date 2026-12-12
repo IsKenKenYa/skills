@@ -5,7 +5,7 @@ description: 使用 Jetpack Media3 在 Android 应用中实现 Google Cast 支�
 license: Complete terms in LICENSE.txt
 metadata:
   author: Google LLC
-  last-updated: '2026-11-14'
+  last-updated: '2026-12-03'
   keywords:
   - Android
   - Media3

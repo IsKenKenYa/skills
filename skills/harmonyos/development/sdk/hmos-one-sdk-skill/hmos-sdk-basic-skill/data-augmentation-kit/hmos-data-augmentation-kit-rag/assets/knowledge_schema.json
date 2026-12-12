@@ -1,0 +1,51 @@
+{
+  "knowledgeSource": [{
+    "version": 1,
+    "dbName": "testmail_store.db",
+    "tables": [{
+      "tableName": "email",
+      "referenceFields": ["id"],
+      "knowledgeFields": [{
+        "columnName": "subject",
+        "type": ["Text"]
+      },
+      {
+        "columnName": "content",
+        "type": ["Text"]
+      },
+      {
+        "columnName": "image_text",
+        "type": ["Text"]
+      },
+      {
+        "columnName": "attachment_names",
+        "type": ["Text"]
+      },
+      {
+        "columnName": "inline_files",
+        "type": ["Json"],
+        "parser": [
+          {
+            "type": "File",
+            "path": "$[*].uri"
+          }
+        ]
+      },
+      {
+        "columnName": "sender",
+        "type": ["Scalar"],
+        "description": "sender"
+      },
+      {
+        "columnName": "receivers",
+        "type": ["Scalar"],
+        "description": "receivers"
+      },
+      {
+        "columnName": "received_date",
+        "type": ["Scalar"],
+        "description": "received_date"
+      }]
+    }]
+  }]
+}

@@ -35,6 +35,7 @@ metadata:
   │         │
   │         └─ 确定 API 后（含上述全部分支）→ L3：生成骨架代码
   │              ├─ BuilderNode → 加载 [模板](templates/builder-node-template.ets)（AC-3.1）
+  │              │    └─ 预创建对象为 XComponent / Web → 不生成组件骨架，按 [场景判断规则](references/scene-judgment.md) R-2「输出清单」逐项输出
   │              ├─ FrameNode → 加载 [模板](templates/frame-node-template.ets)（AC-3.2）
   │              └─ RenderNode → 加载 [模板](templates/render-node-template.ets)（AC-3.3）
   │
@@ -51,8 +52,8 @@ metadata:
        ├─ "冻结后 update 不更新" → [冻结 update 排障](references/troubleshooting/freeze-update.md)
        ├─ "@Builder 内 Repeat 报错" → SKILL.md 反模式章节（C-6）
        ├─ "JSON.stringify crash" → SKILL.md 反模式章节（C-7）
-       ├─ "复用事件不传递" → [@Reusable 排障](references/troubleshooting/reusable-conflict.md)（reuse/recycle）
-       └─ "@Link/@Consume 状态不更新" → [@Reusable 排障](references/troubleshooting/reusable-conflict.md)（状态同步跨界）
+       ├─ "复用事件不传递" → [复用事件排障](references/troubleshooting/reuse-recycle-transfer.md)（reuse/recycle）
+       └─ "@Link/@Consume 状态不更新" → [状态同步排障](references/troubleshooting/state-sync-crossing.md)（状态同步跨界）
 ```
 
 > **路由唯一性规则（强制）：** 决策树每个分支必须路由至唯一类别，禁止同时列举两种或多种 API。例如：需求含"自定义绘制"且不含"命令式控制内部树"时，必须直接路由至 RenderNode，不得同时提及 FrameNode 作为备选项。
@@ -271,7 +272,7 @@ const json = JSON.stringify(params);  // 序列化参数对象，安全
 - [ ] **C-1：BuilderNode 子节点禁止 @Reusable** — @Builder 内直接使用 @Reusable 自定义组件会触发 JSCrash，必须用普通组件包裹
 - [ ] **C-2：BuilderNode build 后才能 getFrameNode** — build 前调用 getFrameNode 返回 null，挂载后不显示
 - [ ] **C-3：节点不可双挂** — 同一 FrameNode 只能挂载到一个父节点，双挂导致前一次挂载被移除
-- [ ] **C-4：骨架含四结构** — 创建、挂载、占位容器（NodeContainer）、dispose 释放四个核心结构必须完整
+- [ ] **C-4：骨架含四结构** — 创建、挂载、占位容器（NodeContainer）、dispose 释放四个核心结构必须完整（预创建对象为 XComponent/Web 时，四结构以文字思路形式给出、不生成组件骨架代码，见 [场景判断规则](references/scene-judgment.md) R-2）
 - [ ] **C-5：BuilderNode 仅叶子节点** — 不可通过 BuilderNode 的 RenderNode 修改内部节点，需用 update 更新
 - [ ] **C-6：@Builder 内禁止直接使用 Repeat** — Repeat 仅支持在自定义组件中使用，@Builder 内直接用 Repeat 会编译错误或渲染异常，需包裹在 @Component 内
 - [ ] **C-7：BuilderNode 对象禁止 JSON 序列化** — JSON.stringify(builderNode) 因循环引用导致 JSCrash，只序列化业务数据参数
@@ -296,8 +297,8 @@ const json = JSON.stringify(params);  // 序列化参数对象，安全
 
 | 检查项 | 检查规则 | 详细规则 |
 |---|---|---|
-| @Reusable/@ReusableV2 冲突 | 检查 @Builder 内直接子组件是否标注了 @Reusable（V1）或 @ReusableV2（V2），两者都会 JSCrash，需用普通 @Component/@ComponentV2 包裹 | [检查规则](references/troubleshooting/reusable-conflict.md) |
-| 节点不显示 | 检查双挂（同一 controller 绑定多个 NodeContainer）、build前getFrameNode、makeNode重复创建、RenderNode未上树、缺selfIdealSize、@Builder根为语法节点 | [检查规则](references/troubleshooting/node-not-display.md) |
+| @Reusable/@ReusableV2 冲突 | 检查 @Builder 内直接子组件是否标注了 @Reusable（V1）或 @ReusableV2（V2），两者都会 JSCrash，需用普通 @Component/@ComponentV2 包裹；输出须提示 API 26 起 V2 复用实测仍 JSCrash（详见规则文件） | [检查规则](references/troubleshooting/reusable-conflict.md) |
+| 节点不显示 | 检查双挂（同一 controller 绑定多个 NodeContainer）、build前getFrameNode、makeNode重复创建、RenderNode未上树、缺selfIdealSize、@Builder根为语法节点、跨NodeContainer转移须走controller而非appendChild | [检查规则](references/troubleshooting/node-not-display.md) |
 | dispose 释放 | 检查是否调用 dispose()（不只置null）、dispose后是否继续访问、循环引用、isDisposed守卫 | [检查规则](references/troubleshooting/dispose-memory.md) |
 | aboutToDisappear 不触发 | 检查是否依赖 aboutToDisappear 做清理（BuilderNode 不触发生命周期，dispose 也不会同步触发回调；应将清理逻辑剪切前移到释放方法中、dispose 前显式执行并删除回调中的原语句，避免 GC/进程退出时重复执行，再在宿主 aboutToDisappear 中兜底调用） | [检查规则](references/troubleshooting/about-to-disappear.md) |
 | 冻结态 update 不生效 | 检查是否在冻结态调用 update（冻结链需三条件：NodeContainer 宿主 freezeWhenInactive: true + 宿主不活跃（所在 NavDestination 被覆盖/Tab 未选中/LazyForEach 离屏）+ inheritFreezeOptions(true)；Navigation 首页不冻结。冻结时 update 缓存不生效、解冻自动应用，设计行为非缺陷） | [检查规则](references/troubleshooting/freeze-update.md) |
@@ -338,7 +339,7 @@ const json = JSON.stringify(params);  // 序列化参数对象，安全
 
 - [ ] 场景判断输出包含判断结论和判断依据，不仅给结论
 - [ ] API 选型输出包含推荐 API 和决策依据（适用条件+选择理由），不仅给结论
-- [ ] 骨架代码包含创建、挂载、占位容器、dispose 释放四个核心结构
+- [ ] 骨架代码包含创建、挂载、占位容器、dispose 释放四个核心结构（XComponent/Web 预创建场景四结构以文字思路给出、不生成组件骨架）
 - [ ] 骨架代码标注 API 版本要求
 - [ ] 生成代码后已逐项核对自检规则清单（C-1~C-7, W-1~W-4）
 - [ ] 排障输出包含问题原因分析和修复建议

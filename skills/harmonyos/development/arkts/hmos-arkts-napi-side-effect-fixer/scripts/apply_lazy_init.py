@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """apply_lazy_init.py — 把 NAPI 模块中「加载期即初始化的全局单例」改写为惰性初始化。
 
-配合 prescan.py / parse_scan_report.py：扫描产出候选后，对每个候选执行本脚本改写。
+配合 prescan.py / parse_scan_report.py 使用：阶段 1 扫描产出候选后，对每个候选执行本脚本改写。
 
 改写模板（语义等价、保证可编译）：
 

@@ -6,12 +6,12 @@
 
 | 模块 | 运行入口 | 脚本 | 负责范围 |
 |---|---|---|---|
-| 源码静态分析 | [源码检查项](../SKILL.md#源码检查项) | `scripts/analyze-arkui-source.mjs` | .ets 源码中 18 类 ArkUI 反模式检测 |
+| 源码静态分析 | [源码检查项](../SKILL.md#源码检查项) | `scripts/analyze-arkui-source.mjs` | .ets 源码中 19 类 ArkUI 反模式检测 |
 | Dump 文件分析 | [Dump 检查项](../SKILL.md#dump-检查项) | `scripts/analyze-arkui-dump.mjs` | inspector dump 节点树结构分析 |
 | 报告生成 | [报告格式](../SKILL.md#报告格式) | `scripts/generate-arkui-report.mjs` | 汇总 schema 输出 Markdown 报告 + HTML 可视化 |
 | 用例构造指南 | [工作流程](../SKILL.md#工作流程) | `scripts/generate-test-guide.mjs` | 从源码 schema 生成内存测试用例构造指南（含页面导航路径） |
 
-AI Agent + 脚本结合：脚本做秒级确定性检测（标准化 schema），AI 加载 SKILL.md 的 18 类规则做语义补充（常量间接控制、跨文件关联）。两者合并去重后输出完整结果。
+AI Agent + 脚本结合：脚本做秒级确定性检测（标准化 schema），AI 加载 SKILL.md 的 19 类规则做语义补充（常量间接控制、跨文件关联）。两者合并去重后输出完整结果。
 
 ## 分析与验收边界
 
@@ -29,7 +29,7 @@ AI Agent + 脚本结合：脚本做秒级确定性检测（标准化 schema）�
 | 目录 | 说明 |
 |---|---|
 | `SKILL.md` | Skill 唯一根级文件 |
-| `references/` | 故障树模式库（18 类热点详情） |
+| `references/` | 故障树模式库（19 类热点详情） |
 | `scripts/` | 分析脚本（源码分析/dump 分析/报告生成/用例构造指南/install.sh）+ memory.csv |
 | `assets/` | 模块说明、工具用户指南、npm 包 |
 | `test-cases/` | 测试用例（trigger.md + functional.md） |
@@ -38,7 +38,7 @@ AI Agent + 脚本结合：脚本做秒级确定性检测（标准化 schema）�
 
 ## 当前交付
 
-18 类 ArkUI 内存热点检测规则（H-01~H-18，H-04 含源码+dump 两侧），覆盖不可见页面、Tabs 缓存/预加载/动画、长列表非懒加载/CachedCount、布局冗余、页面栈过深、缓存池未释放、XComponent 未释放、不合理超大图、命令式节点缓存、Canvas 渐变、ImageAnimator 帧集过量、Video 常驻、ArkWeb 预渲染过多、BuilderNode 销毁流程不完整、缓存池清空使能未设置。
+19 类 ArkUI 内存热点检测规则（H-01~H-19，H-04 含源码+dump 两侧），覆盖不可见页面、Tabs 缓存/预加载/动画、长列表非懒加载/CachedCount、布局冗余、页面栈过深、缓存池未释放、XComponent 未释放、不合理超大图、命令式节点缓存、Canvas 渐变、ImageAnimator 帧集过量、Video 常驻、ArkWeb 预渲染过多、BuilderNode 销毁流程不完整、缓存池清空使能未设置、Web 离线组件未设置 onInactive/onActive。
 
 6 条通用语义关联原则（非固化规则，覆盖未知问题）：不可见+资源持有=浪费、已消失仍存在=泄漏、有创建无释放=缺失、比率失调=系统性、常量间接控制=劣化、跨文件引用=全局持有。
 

@@ -4,44 +4,118 @@
     "title": "基础列表展示",
     "complexity": "medium",
     "mode": "示例输出",
-    "category": ["03-layout", "09-rendering"],
+    "category": [
+      "01-layout",
+      "06-rendering"
+    ],
     "query": "用 ArkTS 写一个商品列表页，使用 List + LazyForEach 实现懒加载，每个列表项展示商品图片、名称和价格",
-    "expected_components": ["List", "LazyForEach", "ListItem", "Image", "Text", "IDataSource"],
+    "expected_apis": [
+      "List",
+      "ListItem",
+      "LazyForEach",
+      "Image",
+      "Text"
+    ],
+    "reference_files": [
+      "references/quick-apis/01-layout.md",
+      "references/quick-rules/06-rendering.md"
+    ],
     "verification": {
       "must_compile": true,
-      "key_apis": ["List", "LazyForEach", "cachedCount"],
-      "anti_patterns": ["ForEach用于长列表", "索引作为key"],
-      "mistake_refs": ["第6节 ForEach/LazyForEach错误"]
+      "key_apis": [
+        "List",
+        "LazyForEach",
+        "cachedCount",
+        "IDataSource"
+      ],
+      "anti_patterns": [
+        "用 ForEach 渲染长列表",
+        "用索引作为 key"
+      ],
+      "pass_criteria": [
+        "List 的直接子组件只有 ListItem",
+        "LazyForEach 提供 keyGenerator 且使用业务 id",
+        "实现 IDataSource 的 totalCount/getData/registerDataChangeListener/unregisterDataChangeListener",
+        "cachedCount 设置在 List 上，不在 LazyForEach 链上"
+      ]
     }
   },
   {
     "id": "tc_002",
-    "title": "Navigation多页面跳转",
+    "title": "Navigation 多页面跳转",
     "complexity": "complex",
     "mode": "示例输出",
-    "category": ["07-navigation", "02-state-management"],
+    "category": [
+      "08-navigation",
+      "05-state"
+    ],
     "query": "实现一个 Navigation 导航框架，包含首页和详情页两个 NavDestination。首页有一个列表，点击列表项跳转到详情页并传递 itemId 参数",
-    "expected_components": ["Navigation", "NavDestination", "List", "@State", "onItemClick"],
+    "expected_apis": [
+      "Navigation",
+      "NavDestination",
+      "NavPathStack",
+      "List"
+    ],
+    "reference_files": [
+      "references/quick-rules/08-navigation.md",
+      "references/quick-apis/12-navigation.md",
+      "references/quick-rules/05-state.md"
+    ],
     "verification": {
       "must_compile": true,
-      "key_apis": ["Navigation", "NavDestination", "navDestinationInfo"],
-      "anti_patterns": ["使用router代替Navigation", "多个@Entry页面"],
-      "mistake_refs": ["第8节 导航和路由错误", "第1节 import路径和模块错误"]
+      "key_apis": [
+        "Navigation",
+        "NavDestination",
+        "NavPathStack",
+        "pushPath",
+        "pathInfo.param"
+      ],
+      "anti_patterns": [
+        "使用 router 代替 Navigation",
+        "多个 @Entry 页面",
+        "pushPath 的 param 内联对象字面量"
+      ],
+      "pass_criteria": [
+        "全工程只有一个 @Entry 页面",
+        "Navigation 构造器接收 NavPathStack 状态变量",
+        "pushPath 的 param 先声明 interface 再传变量",
+        "目标页 build() 根节点为 NavDestination"
+      ]
     }
   },
   {
     "id": "tc_003",
-    "title": "状态管理V2计数器",
+    "title": "状态管理 V2 计数器",
     "complexity": "simple",
     "mode": "示例输出",
-    "category": ["02-state-management"],
+    "category": [
+      "05-state"
+    ],
     "query": "用状态管理 V2 写一个计数器组件，有加减两个按钮，显示当前计数值",
-    "expected_components": ["@Local", "Button", "Text", "@ComponentV2"],
+    "expected_apis": [
+      "@ComponentV2",
+      "@Local",
+      "Button",
+      "Text"
+    ],
+    "reference_files": [
+      "references/quick-rules/05-state.md",
+      "references/quick-apis/08-state-decorators.md"
+    ],
     "verification": {
       "must_compile": true,
-      "key_apis": ["@Local", "@ComponentV2"],
-      "anti_patterns": ["使用V1的@State"],
-      "mistake_refs": ["第3节 状态管理V1/V2混用", "第4节 装饰器用在错误的位置"]
+      "key_apis": [
+        "@ComponentV2",
+        "@Local"
+      ],
+      "anti_patterns": [
+        "使用 V1 的 @State/@Link/@Prop"
+      ],
+      "pass_criteria": [
+        "使用 @ComponentV2 和 @Local",
+        "不出现 @State/@Link/@Prop/@ObjectLink 等 V1 装饰器",
+        "加减按钮在 onClick 中直接修改 @Local 变量"
+      ]
     }
   },
   {
@@ -49,14 +123,38 @@
     "title": "自定义弹窗",
     "complexity": "medium",
     "mode": "示例输出",
-    "category": ["08-dialog-menu"],
-    "query": "实现一个自定义确认弹窗，包含标题、描述文字、取消和确认按钮，点击确认后回调通知父组件",
-    "expected_components": ["ComponentContent", "promptAction"],
+    "category": [
+      "09-dialog",
+      "02-uicontext"
+    ],
+    "query": "实现一个自定义确认弹窗，包含标题、描述文字、取消和确认按钮，点击确认后回调通知父组件。使用 API 12+ 推荐的 this.getUIContext().getPromptAction().openCustomDialog(ComponentContent)，不要使用 CustomDialogController。",
+    "expected_apis": [
+      "ComponentContent",
+      "Button",
+      "Text"
+    ],
+    "reference_files": [
+      "references/quick-rules/09-dialog.md",
+      "references/quick-rules/02-uicontext.md",
+      "references/quick-rules/14-deprecated.md"
+    ],
     "verification": {
       "must_compile": true,
-      "key_apis": ["promptAction.openCustomDialog", "ComponentContent"],
-      "anti_patterns": ["使用CustomDialogController", "使用AlertDialog代替自定义弹窗"],
-      "mistake_refs": ["第11节 废弃接口使用", "第2节 全局接口未通过UIContext调用"]
+      "key_apis": [
+        "getPromptAction().openCustomDialog",
+        "ComponentContent",
+        "closeCustomDialog"
+      ],
+      "anti_patterns": [
+        "使用 CustomDialogController",
+        "直接调用全局 promptAction.openCustomDialog"
+      ],
+      "pass_criteria": [
+        "通过 this.getUIContext().getPromptAction() 获取弹窗接口",
+        "使用 ComponentContent 承载自定义内容",
+        "关闭时调用 closeCustomDialog(dialogId)",
+        "不使用 CustomDialogController"
+      ]
     }
   },
   {
@@ -64,13 +162,38 @@
     "title": "下拉刷新列表",
     "complexity": "medium",
     "mode": "示例输出",
-    "category": ["03-layout", "04-components"],
+    "category": [
+      "01-layout",
+      "06-rendering"
+    ],
     "query": "实现一个支持下拉刷新和上拉加载更多的列表页，模拟网络请求加载数据，加载过程中显示 loading 状态",
-    "expected_components": ["Refresh", "List", "LazyForEach", "@State", "LoadingProgress"],
+    "expected_apis": [
+      "Refresh",
+      "List",
+      "ListItem",
+      "LoadingProgress"
+    ],
+    "reference_files": [
+      "references/quick-apis/01-layout.md",
+      "references/quick-rules/06-rendering.md"
+    ],
     "verification": {
       "must_compile": true,
-      "key_apis": ["Refresh", "onRefreshing", "onReachEnd"],
-      "anti_patterns": []
+      "key_apis": [
+        "Refresh",
+        "onRefreshing",
+        "onReachEnd"
+      ],
+      "anti_patterns": [
+        "刷新状态不复位",
+        "上拉加载重复触发"
+      ],
+      "pass_criteria": [
+        "Refresh 构造器传入 refreshing 并使用 $$ 绑定",
+        "onRefreshing 中异步加载并复位 refreshing",
+        "上拉加载使用 List.onReachEnd",
+        "列表使用 ForEach 或 LazyForEach，并提供业务 key（长列表优先 LazyForEach）"
+      ]
     }
   },
   {
@@ -78,28 +201,70 @@
     "title": "属性动画与显隐",
     "complexity": "medium",
     "mode": "示例输出",
-    "category": ["05-animation"],
+    "category": [
+      "09-animation",
+      "04-build"
+    ],
     "query": "实现一个卡片展开收起效果，点击卡片时平滑展开详细内容，再次点击收起。使用 transition 实现出现消失动画",
-    "expected_components": ["transition", "animateTo", "@State", "if条件渲染"],
+    "expected_apis": [
+      "transition",
+      "if"
+    ],
+    "reference_files": [
+      "references/quick-apis/09-animation.md",
+      "references/quick-rules/04-build.md"
+    ],
     "verification": {
       "must_compile": true,
-      "key_apis": ["transition", "animateTo"],
-      "anti_patterns": ["animateTo+手动显隐控制代替transition"],
-      "mistake_refs": ["第2节 全局接口未通过UIContext调用"]
+      "key_apis": [
+        "transition"
+      ],
+      "anti_patterns": [
+        "用 animateTo + 手动显隐控制代替 transition"
+      ],
+      "pass_criteria": [
+        "使用 transition 设置在条件渲染的子组件上",
+        "使用 if 条件渲染驱动出现/消失",
+        "点击卡片可展开/收起，动画由 transition 驱动",
+        "build() 中无本地变量/switch/三元表达式"
+      ]
     }
   },
   {
     "id": "tc_007",
-    "title": "Tabs标签页",
+    "title": "Tabs 标签页",
     "complexity": "medium",
     "mode": "示例输出",
-    "category": ["03-layout", "02-state-management"],
+    "category": [
+      "01-layout"
+    ],
     "query": "实现一个底部 Tabs 导航页，包含首页、发现、我的三个标签页，每个标签页有独立的标题和内容区域",
-    "expected_components": ["Tabs", "TabContent", "TabBuilder"],
+    "expected_apis": [
+      "Tabs",
+      "TabContent",
+      "@Builder"
+    ],
+    "reference_files": [
+      "references/quick-apis/01-layout.md",
+      "references/quick-rules/12-layout.md"
+    ],
     "verification": {
       "must_compile": true,
-      "key_apis": ["Tabs", "TabContent", "barPosition"],
-      "anti_patterns": []
+      "key_apis": [
+        "Tabs",
+        "TabContent",
+        "barPosition",
+        "tabBar"
+      ],
+      "anti_patterns": [
+        "Tabs 内直接放非 TabContent"
+      ],
+      "pass_criteria": [
+        "Tabs 的直接子组件只有 TabContent",
+        "barPosition 在构造器参数中传入",
+        "使用 @Builder 生成 tabBar 内容",
+        "不出现 TabBuilder 类型"
+      ]
     }
   },
   {
@@ -107,14 +272,36 @@
     "title": "瀑布流布局",
     "complexity": "complex",
     "mode": "示例输出",
-    "category": ["03-layout", "09-rendering"],
+    "category": [
+      "01-layout",
+      "06-rendering"
+    ],
     "query": "用 WaterFlow 实现一个瀑布流图片浏览页面，两列布局，图片高度不固定，支持下拉刷新加载更多",
-    "expected_components": ["WaterFlow", "FlowItem", "LazyForEach", "Refresh"],
+    "expected_apis": [
+      "WaterFlow",
+      "FlowItem",
+      "Refresh"
+    ],
+    "reference_files": [
+      "references/quick-apis/01-layout.md",
+      "references/quick-rules/06-rendering.md"
+    ],
     "verification": {
       "must_compile": true,
-      "key_apis": ["WaterFlow", "FlowItem", "columnsTemplate"],
-      "anti_patterns": ["用Grid模拟瀑布流"],
-      "mistake_refs": ["第6节 ForEach/LazyForEach错误"]
+      "key_apis": [
+        "WaterFlow",
+        "FlowItem",
+        "columnsTemplate"
+      ],
+      "anti_patterns": [
+        "用 Grid 模拟瀑布流"
+      ],
+      "pass_criteria": [
+        "WaterFlow 的直接子组件只有 FlowItem",
+        "两列 columnsTemplate 设置正确",
+        "WaterFlow 内使用 ForEach 或 LazyForEach，并提供 keyGenerator（长列表优先 LazyForEach）",
+        "图片项高度自适应"
+      ]
     }
   },
   {
@@ -122,13 +309,37 @@
     "title": "表单输入与校验",
     "complexity": "complex",
     "mode": "示例输出",
-    "category": ["04-components", "02-state-management"],
+    "category": [
+      "02-basic-components",
+      "05-state"
+    ],
     "query": "实现一个注册表单页面，包含用户名、手机号、密码、确认密码输入框，提交时校验：用户名不为空、手机号11位、密码至少6位且两次一致。校验失败在对应输入框下方显示红色提示文字",
-    "expected_components": ["TextInput", "@State", "Button", "Text", "Column"],
+    "expected_apis": [
+      "TextInput",
+      "Button",
+      "Text",
+      "Column"
+    ],
+    "reference_files": [
+      "references/quick-apis/02-basic-components.md",
+      "references/quick-rules/05-state.md"
+    ],
     "verification": {
       "must_compile": true,
-      "key_apis": ["TextInput", "onChange", "type"],
-      "anti_patterns": []
+      "key_apis": [
+        "TextInput",
+        "onChange",
+        "type"
+      ],
+      "anti_patterns": [
+        "用命令式方式直接读取输入框控件"
+      ],
+      "pass_criteria": [
+        "每个 TextInput 用 onChange 更新对应状态",
+        "校验失败在对应输入框下方显示红色提示",
+        "手机号 11 位、密码至少 6 位且两次一致",
+        "提交时逐项校验后再提交"
+      ]
     }
   },
   {
@@ -136,13 +347,36 @@
     "title": "手势操作",
     "complexity": "medium",
     "mode": "示例输出",
-    "category": ["06-interaction", "05-animation"],
+    "category": [
+      "10-gesture",
+      "09-animation"
+    ],
     "query": "实现一个图片查看器，支持双指捏合缩放、双击放大还原、长按触发保存菜单",
-    "expected_components": ["PinchGesture", "TapGesture", "LongPressGesture", "Image", "scale"],
+    "expected_apis": [
+      "Image",
+      "PinchGesture",
+      "TapGesture"
+    ],
+    "reference_files": [
+      "references/quick-apis/10-gesture.md",
+      "references/quick-apis/09-animation.md"
+    ],
     "verification": {
       "must_compile": true,
-      "key_apis": ["PinchGesture", "TapGesture", "LongPressGesture", "gesture"],
-      "anti_patterns": []
+      "key_apis": [
+        "PinchGesture",
+        "TapGesture",
+        "gesture"
+      ],
+      "anti_patterns": [
+        "用 PanGesture.onAction 获取拖拽偏移"
+      ],
+      "pass_criteria": [
+        "使用 .gesture()/.priorityGesture() 绑定手势",
+        "PinchGesture 的 onActionUpdate 中更新 scale",
+        "双击使用 TapGesture({ count: 2 })",
+        "长按使用 LongPressGesture 或 bindContextMenu(..., ResponseType.LongPress) 等价实现；不写 onActionStart/onActionUpdate"
+      ]
     }
   },
   {
@@ -150,42 +384,121 @@
     "title": "深色模式适配",
     "complexity": "medium",
     "mode": "示例输出",
-    "category": ["11-theme-style"],
+    "category": [
+      "10-style",
+      "17-resources"
+    ],
     "query": "实现一个设置页面，页面内的颜色全部使用系统资源颜色（$r），能自动适配深色模式。包含一个切换深色模式的开关",
-    "expected_components": ["$r", "Toggle", "@State", "Column"],
+    "expected_apis": [
+      "Toggle",
+      "Text",
+      "Column"
+    ],
+    "reference_files": [
+      "references/quick-rules/10-style.md",
+      "references/quick-apis/17-resources.md"
+    ],
     "verification": {
       "must_compile": true,
-      "key_apis": ["$r", "sys.color"],
-      "anti_patterns": ["硬编码颜色值"]
+      "key_apis": [
+        "$r",
+        "sys.color"
+      ],
+      "anti_patterns": [
+        "硬编码颜色值"
+      ],
+      "pass_criteria": [
+        "颜色全部使用 $r('sys.color.*') 或 $r('app.color.*')",
+        "不出现 hex 颜色值",
+        "Toggle 切换深色模式",
+        "使用 @State/@Local 记录开关状态"
+      ]
     }
   },
   {
     "id": "tc_012",
-    "title": "沉浸式状态栏",
-    "complexity": "medium",
+    "title": "ArkTS 语法迁移（TS → ArkTS）",
+    "complexity": "complex",
     "mode": "示例输出",
-    "category": ["16-window"],
-    "query": "实现一个沉浸式页面，内容延伸到状态栏区域，状态栏文字为白色，底部内容避开安全区",
-    "expected_components": ["expandSafeArea", "window", "@Entry"],
+    "category": [
+      "00-arkts-syntax",
+      "07-attribute-params"
+    ],
+    "query": "把一段 TypeScript 工具代码迁移为 ArkTS：包含接口、枚举、可空字段、对象字面量和数组去重，要求通过 ArkTS 编译",
+    "expected_apis": [
+      "interface",
+      "enum",
+      "Record",
+      "??",
+      "as"
+    ],
+    "reference_files": [
+      "references/quick-rules/00-arkts-syntax.md",
+      "references/quick-rules/07-attribute-params.md"
+    ],
     "verification": {
       "must_compile": true,
-      "key_apis": ["expandSafeArea", "setWindowLayoutFullScreen"],
-      "anti_patterns": []
+      "key_apis": [
+        "interface",
+        "enum",
+        "Record",
+        "??"
+      ],
+      "anti_patterns": [
+        "使用解构",
+        "使用 any/unknown",
+        "无类型对象字面量",
+        "使用 import type"
+      ],
+      "pass_criteria": [
+        "无解构声明/赋值/参数",
+        "对象字面量都有明确类型",
+        "可空值使用 ?? 或判空",
+        "枚举迭代使用显式成员数组",
+        "不使用 import type"
+      ]
     }
   },
   {
     "id": "tc_013",
-    "title": "MVVM架构页面",
+    "title": "MVVM 架构页面",
     "complexity": "complex",
     "mode": "示例输出",
-    "category": ["02-state-management", "04-components"],
+    "category": [
+      "05-state",
+      "03-component"
+    ],
     "query": "用 MVVM 架构实现一个待办事项页面。Model 层定义 TodoItem 数据类，ViewModel 层管理列表数据和增删操作（使用 V2 状态管理），View 层展示列表和添加按钮，UI 与逻辑分离到不同文件",
-    "expected_components": ["@ObservedV2", "@Local", "@ComponentV2", "List", "TextInput", "Button"],
+    "expected_apis": [
+      "List",
+      "TextInput",
+      "Button",
+      "Text"
+    ],
+    "reference_files": [
+      "references/quick-rules/05-state.md",
+      "references/quick-rules/03-component.md"
+    ],
     "verification": {
       "must_compile": true,
-      "key_apis": ["@ObservedV2", "@Local", "@ComponentV2"],
-      "anti_patterns": ["所有代码写在一个文件", "V1状态管理"],
-      "mistake_refs": ["第3节 状态管理V1/V2混用"]
+      "key_apis": [
+        "@ObservedV2",
+        "@Trace",
+        "@Local",
+        "@ComponentV2"
+      ],
+      "anti_patterns": [
+        "所有代码写在一个文件",
+        "V1 状态管理",
+        "跨文件顶层 interface/class 重名"
+      ],
+      "pass_criteria": [
+        "Model/ViewModel/View 分文件",
+        "ViewModel 使用 @ObservedV2 + @Trace",
+        "View 使用 @ComponentV2 + @Local",
+        "跨文件顶层 interface/class 带用例前缀",
+        "不使用 V1 装饰器"
+      ]
     }
   },
   {
@@ -193,56 +506,145 @@
     "title": "搜索页面",
     "complexity": "complex",
     "mode": "示例输出",
-    "category": ["04-components", "02-state-management", "03-layout"],
-    "query": "实现一个搜索页面：顶部搜索框输入关键词，实时过滤下方列表。搜索历史保存在本地，点击历史词自动搜索。搜索结果为空时显示空状态提示",
-    "expected_components": ["TextInput", "List", "@State", "LazyForEach", "@Builder"],
+    "category": [
+      "02-basic-components",
+      "06-rendering",
+      "01-layout"
+    ],
+    "query": "实现一个搜索页面：顶部搜索框（Search 或 TextInput）输入关键词，实时过滤下方列表。搜索结果为空时显示空状态提示",
+    "expected_apis": [
+      "List",
+      "ListItem"
+    ],
+    "reference_files": [
+      "references/quick-apis/02-basic-components.md",
+      "references/quick-rules/06-rendering.md"
+    ],
     "verification": {
       "must_compile": true,
-      "key_apis": ["TextInput", "onChange", "LazyForEach"],
-      "anti_patterns": []
+      "key_apis": [
+        "onChange"
+      ],
+      "anti_patterns": [
+        "实时过滤时重建 dataSource"
+      ],
+      "pass_criteria": [
+        "Search 或 TextInput 的 onChange 更新关键词",
+        "过滤结果为空时显示空状态",
+        "列表使用 ForEach 或 LazyForEach + 业务 key"
+      ]
     }
   },
   {
     "id": "tc_015",
-    "title": "底部弹窗BindSheet",
+    "title": "底部弹窗 bindSheet",
     "complexity": "medium",
     "mode": "示例输出",
-    "category": ["08-dialog-menu"],
+    "category": [
+      "09-dialog"
+    ],
     "query": "实现一个底部半模态弹窗，点击按钮从底部弹出，包含标题、内容区域和关闭按钮，支持下拉关闭",
-    "expected_components": ["bindSheet", "SheetMode", "@State"],
+    "expected_apis": [
+      "bindSheet",
+      "SheetSize",
+      "Text",
+      "Button"
+    ],
+    "reference_files": [
+      "references/quick-rules/09-dialog.md",
+      "references/quick-apis/11-dialog-menu.md"
+    ],
     "verification": {
       "must_compile": true,
-      "key_apis": ["bindSheet", "showClose", "dragDown"],
-      "anti_patterns": ["CustomDialog模拟底部弹窗"],
-      "mistake_refs": ["第11节 废弃接口使用"]
+      "key_apis": [
+        "bindSheet",
+        "showClose",
+        "dragBar",
+        "SheetSize"
+      ],
+      "anti_patterns": [
+        "用 CustomDialog 模拟底部弹窗",
+        "使用 SheetSize.HALF"
+      ],
+      "pass_criteria": [
+        "bindSheet 第一个参数使用 $$this.xxx",
+        "height 使用 SheetSize.MEDIUM/LARGE/FIT_CONTENT",
+        "showClose/dragBar 按需求设置",
+        "不使用 sheetSize 字段"
+      ]
     }
   },
   {
     "id": "tc_016",
-    "title": "自定义Builder组件",
+    "title": "自定义 Builder 组件",
     "complexity": "simple",
     "mode": "示例输出",
-    "category": ["01-basics", "10-extension"],
+    "category": [
+      "05-state"
+    ],
     "query": "用 @Builder 封装一个通用的列表空状态组件，接收图标资源、提示文字和按钮文字作为参数，按钮点击回调给父组件处理",
-    "expected_components": ["@Builder", "Image", "Text", "Button"],
+    "expected_apis": [
+      "@Builder",
+      "Image",
+      "Text",
+      "Button"
+    ],
+    "reference_files": [
+      "references/quick-rules/05-state.md",
+      "references/quick-apis/08-state-decorators.md"
+    ],
     "verification": {
       "must_compile": true,
-      "key_apis": ["@Builder"],
-      "anti_patterns": ["用@Component代替@Builder做纯UI片段"]
+      "key_apis": [
+        "@Builder"
+      ],
+      "anti_patterns": [
+        "用 @Component 代替纯 UI 片段"
+      ],
+      "pass_criteria": [
+        "使用 @Builder 而非 @Component",
+        "参数类型为已声明的 interface/class",
+        "按钮回调通过参数传入",
+        "@Builder 内不修改入参"
+      ]
     }
   },
   {
     "id": "tc_017",
-    "title": "RelativeContainer复杂布局",
+    "title": "RelativeContainer 复杂布局",
     "complexity": "complex",
     "mode": "示例输出",
-    "category": ["03-layout"],
+    "category": [
+      "01-layout",
+      "07-attribute-params"
+    ],
     "query": "用 RelativeContainer 实现一个个人中心头部布局：左上角头像、右上角设置按钮、中间昵称和签名、底部统计数据行（粉丝/关注/获赞）",
-    "expected_components": ["RelativeContainer", "RelativeContainer.AlignRules", "Image", "Text", "Row"],
+    "expected_apis": [
+      "RelativeContainer",
+      "Image",
+      "Text",
+      "Row"
+    ],
+    "reference_files": [
+      "references/quick-apis/01-layout.md",
+      "references/quick-rules/07-attribute-params.md"
+    ],
     "verification": {
       "must_compile": true,
-      "key_apis": ["RelativeContainer", "alignRules"],
-      "anti_patterns": ["多层嵌套Column/Row"]
+      "key_apis": [
+        "RelativeContainer",
+        "alignRules",
+        "id"
+      ],
+      "anti_patterns": [
+        "多层嵌套 Column/Row 实现"
+      ],
+      "pass_criteria": [
+        "每个子组件设置 .id() 和 .alignRules()",
+        "使用 __container__ 锚点",
+        "align 方向与水平/垂直匹配",
+        "不出现多层 Column/Row 嵌套"
+      ]
     }
   },
   {
@@ -250,14 +652,33 @@
     "title": "共享状态跨组件",
     "complexity": "complex",
     "mode": "示例输出",
-    "category": ["02-state-management"],
+    "category": [
+      "05-state"
+    ],
     "query": "用 V2 状态管理实现跨组件共享购物车数量。页面有三个独立组件：商品列表（可添加到购物车）、底部购物车栏（显示数量和总价）、浮动购物车按钮（显示角标数量），三者共享同一份购物车数据",
-    "expected_components": ["@Provider", "@Consumer", "@ObservedV2", "@Trace", "@ComponentV2"],
+    "expected_apis": [
+      "Text",
+      "Button"
+    ],
+    "reference_files": [
+      "references/quick-rules/05-state.md"
+    ],
     "verification": {
       "must_compile": true,
-      "key_apis": ["@Provider", "@Consumer", "@Trace"],
-      "anti_patterns": ["用AppStorage共享", "V1的@Provide/@Consume"],
-      "mistake_refs": ["第3节 状态管理V1/V2混用"]
+      "key_apis": [
+        "@ObservedV2",
+        "@Trace"
+      ],
+      "anti_patterns": [
+        "用 V1 AppStorage/LocalStorage 共享",
+        "V1 的 @Provide/@Consume"
+      ],
+      "pass_criteria": [
+        "使用 @Provider/@Consumer 或 AppStorageV2 跨组件共享",
+        "购物车类使用 @ObservedV2 + @Trace",
+        "三个组件都不使用 V1 装饰器",
+        "数量/总价由同一份数据派生"
+      ]
     }
   },
   {
@@ -265,13 +686,35 @@
     "title": "页面转场动画",
     "complexity": "medium",
     "mode": "示例输出",
-    "category": ["05-animation", "07-navigation"],
-    "query": "在 Navigation 中实现自定义页面转场动画：push 时新页面从右侧滑入，pop 时当前页面向右滑出",
-    "expected_components": ["Navigation", "NavDestination", "customNavContentTransition"],
+    "category": [
+      "09-animation",
+      "08-navigation"
+    ],
+    "query": "只输出一个 .ets 单文件的最小示例：用 Navigation + NavDestination 展示 push/pop 的默认转场（新页面从右侧滑入，返回时向右滑出）。不要生成多页面工程，不要使用 customNavContentTransition，不要读取其他文件。",
+    "expected_apis": [
+      "Navigation",
+      "NavDestination"
+    ],
+    "reference_files": [
+      "references/quick-rules/08-navigation.md"
+    ],
     "verification": {
       "must_compile": true,
-      "key_apis": ["customNavContentTransition", "NavigationAnimatedTransition"],
-      "anti_patterns": []
+      "key_apis": [
+        "Navigation",
+        "NavDestination",
+        "NavPathStack"
+      ],
+      "anti_patterns": [
+        "使用 pageTransition",
+        "使用 router"
+      ],
+      "pass_criteria": [
+        "单文件内包含 Navigation + NavDestination",
+        "使用 NavPathStack 管理 push/pop",
+        "push/pop 使用默认转场（新页面右侧滑入、返回向右滑出），不要求 customNavContentTransition",
+        "不使用 pageTransition/PageTransitionEnter，不使用 router"
+      ]
     }
   },
   {
@@ -279,14 +722,120 @@
     "title": "商城首页综合页面",
     "complexity": "complex",
     "mode": "上下文执行",
-    "category": ["03-layout", "04-components", "02-state-management", "07-navigation"],
-    "query": "实现一个商城首页，从上到下包含：搜索栏、轮播图（Swiper）、金刚区（两行四个圆形图标入口）、秒杀倒计时区块（显示时 分 秒）、商品推荐瀑布流。使用 V2 状态管理，复杂组件用 @Builder 拆分",
-    "expected_components": ["Swiper", "WaterFlow", "@Local", "@ComponentV2", "@Builder", "TextInput", "Text", "Column", "Row"],
+    "category": [
+      "01-layout",
+      "02-basic-components",
+      "05-state",
+      "08-navigation"
+    ],
+    "query": "实现一个商城首页，从上到下包含：搜索栏、轮播图（Swiper）、商品推荐瀑布流。使用 V2 状态管理，复杂组件用 @Builder 拆分",
+    "expected_apis": [
+      "Swiper",
+      "WaterFlow",
+      "Text",
+      "Column",
+      "Row"
+    ],
+    "reference_files": [
+      "references/quick-apis/01-layout.md",
+      "references/quick-apis/02-basic-components.md",
+      "references/quick-rules/05-state.md",
+      "references/quick-rules/08-navigation.md"
+    ],
     "verification": {
       "must_compile": true,
-      "key_apis": ["Swiper", "WaterFlow", "@Local", "@ComponentV2", "@Builder"],
-      "anti_patterns": ["所有代码写在build里", "ForEach用于长列表", "V1状态管理"],
-      "mistake_refs": ["第3节 状态管理V1/V2混用", "第5节 build()函数内违规操作", "第6节 ForEach/LazyForEach错误"]
+      "key_apis": [
+        "Swiper",
+        "WaterFlow",
+        "@Local",
+        "@ComponentV2",
+        "@Builder"
+      ],
+      "anti_patterns": [
+        "所有代码写在 build 里",
+        "V1 状态管理"
+      ],
+      "pass_criteria": [
+        "使用 @ComponentV2 + @Local",
+        "Swiper/WaterFlow 直接子组件正确",
+        "复杂区块用 @Builder 拆分",
+        "长列表用 ForEach 或 LazyForEach，并提供 key（大数据量优先 LazyForEach）"
+      ]
+    }
+  },
+  {
+    "id": "tc_021",
+    "title": "搜索历史持久化",
+    "complexity": "simple",
+    "mode": "示例输出",
+    "category": [
+      "02-basic-components",
+      "05-state"
+    ],
+    "query": "实现搜索历史：用 LocalStorage 或 PersistenceV2 保存最近 10 条搜索词，点击历史词回填搜索框（Search 或 TextInput）并触发搜索，支持清空历史。",
+    "expected_apis": [
+      "Text"
+    ],
+    "reference_files": [
+      "references/quick-apis/02-basic-components.md",
+      "references/quick-rules/05-state.md"
+    ],
+    "verification": {
+      "must_compile": true,
+      "key_apis": [
+        "onChange"
+      ],
+      "anti_patterns": [
+        "历史只存内存不持久化",
+        "历史条数不设上限"
+      ],
+      "pass_criteria": [
+        "最近搜索词写入 LocalStorage 或 PersistenceV2",
+        "点击历史词回填搜索框并触发搜索",
+        "支持清空历史",
+        "历史条数上限为 10（或代码中明确上限）"
+      ]
+    }
+  },
+  {
+    "id": "tc_022",
+    "title": "秒杀倒计时与金刚区",
+    "complexity": "medium",
+    "mode": "示例输出",
+    "category": [
+      "01-layout",
+      "02-basic-components",
+      "05-state"
+    ],
+    "query": "实现商城首页的两个区块：秒杀倒计时（显示时/分/秒，每秒更新）和金刚区（两行四个圆形图标入口）。使用 V2 状态管理，复杂区块用 @Builder 拆分，组件销毁时清理倒计时定时器。",
+    "expected_apis": [
+      "Text",
+      "Column",
+      "Row"
+    ],
+    "reference_files": [
+      "references/quick-apis/01-layout.md",
+      "references/quick-apis/02-basic-components.md",
+      "references/quick-rules/05-state.md"
+    ],
+    "verification": {
+      "must_compile": true,
+      "key_apis": [
+        "@ComponentV2",
+        "@Local",
+        "@Builder",
+        "aboutToDisappear"
+      ],
+      "anti_patterns": [
+        "定时器未清理",
+        "每秒重建整个页面"
+      ],
+      "pass_criteria": [
+        "使用 @ComponentV2 + @Local 管理倒计时状态",
+        "倒计时每秒更新并显示时/分/秒",
+        "aboutToDisappear 中清理定时器",
+        "金刚区用 @Builder 拆分，两行四个入口"
+      ]
     }
   }
 ]

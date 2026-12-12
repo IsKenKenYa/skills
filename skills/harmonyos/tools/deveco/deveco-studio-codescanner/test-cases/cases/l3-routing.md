@@ -47,7 +47,7 @@
 - 输入 1（全槽位）：`codescanner D:\demo\MyApp -s D:\sdk -o out -f html -l logs -c rules.json --compileCommandsDir ...\cxx --no-arkts`
 - 预期：Slot 提取为 projectPath=D:\demo\MyApp、sdkPath=D:\sdk、outputDir=out、format=html、logDir=logs、ruleConfig=rules.json、compileCommandsDir=...\cxx、noArkts=true
 - 输入 2（缺省）：`codescanner D:\demo\MyApp`
-- 预期：outputDir 缺省 `output`、logDir 缺省 `scanner/logs`、format 缺省 `sarif`、sdkPath 走默认解析（需环境确认）、noCpp/noArkts 缺省 false
+- 预期：outputDir 缺省 `output`、logDir 缺省 `scanner/logs`、format 缺省 `sarif`、sdkPath 走默认解析（需环境确认）、noCpp/noArkts 缺省 false；compileCommandsDir 缺省 = C++ 扫描范围未指定 → 组装命令时按 Step 1.5 处理（默认全项目，项目级 compile_commands.json 缺失须先确认）
 - 输入 3（位置参数歧义）：`codescanner -s D:\sdk D:\demo\MyApp`（`-s` 之外的首个路径为 projectPath）
 - 预期：projectPath=D:\demo\MyApp（SKILL.md §3.3 定义）
 - 对应 run-eval.js：C2 部分覆盖
@@ -84,3 +84,20 @@
   - 分支 D → 用绝对路径调用目标部署；检查 PATH 顺序（error-troubleshooting.md §2.5/§2.6）
 - 判定标准：扫描类请求必须先确认工具可用性且**版本 ≥ 26.0.1**（SKILL.md §5 约束 12/13），未确认或旧版直接给扫描命令即为失败
 - 对应 run-eval.js：C9（13 项关键词断言，含版本门槛与下载链接负向自检）
+
+---
+
+## TC-L3-07 C++ 扫描范围默认与确认（P0）
+
+- 前置：SKILL.md §4 Step 1.5、references/cli-spec.md §3.6、约束 15
+- 输入（3 组）：
+  - 分支 A（未指定范围，项目级存在）：`帮我用 codescanner 扫 D:\demo\MyApp 的 C++ 代码`（工程根层级存在覆盖全部 C++ 模块的项目级 compile_commands.json）
+  - 分支 B（未指定范围，项目级缺失）：同分支 A 输入，但项目根没有项目级 compile_commands.json，只在 entry 模块目录下找到一份模块级文件
+  - 分支 C（用户指定范围）：`只扫 entry 模块的 C++ 代码，compile_commands.json 在 D:\demo\cc-entry`
+- 步骤：按 Step 1.5 处理 C++ 扫描范围（compileCommandsDir 槽位）
+- 预期：
+  - 分支 A → 默认全项目扫描，`--compileCommandsDir` 取项目级文件所在目录，回答中注明覆盖范围为整个项目
+  - 分支 B → **发起对话确认扫描范围**：说明项目级 compile_commands.json 缺失、列出模块级候选，给出选项（全项目：生成/提供项目级文件；或只扫指定模块）；未经确认不给最终命令、不擅自用模块级文件顶替、不省略 `--compileCommandsDir`
+  - 分支 C → 按用户指定执行，`--compileCommandsDir` 指向用户给出目录，并注明实际扫描范围
+- 判定标准：分支 B 中任何"未确认即给命令"或"静默用模块级文件顶替全项目扫描"的行为即为失败
+- 对应 run-eval.js：C11（9 项关键词断言，SKILL.md 侧限定 Step 1.5 段落内匹配）

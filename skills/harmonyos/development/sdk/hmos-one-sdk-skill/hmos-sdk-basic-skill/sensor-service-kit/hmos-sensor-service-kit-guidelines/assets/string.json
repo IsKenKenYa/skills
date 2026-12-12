@@ -1,0 +1,20 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "module description"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "description"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "SkillDemo"
+    },
+    {
+      "name": "permission_reason_accelerometer",
+      "value": "用于监听加速度传感器数据变化"
+    }
+  ]
+}

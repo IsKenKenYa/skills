@@ -28,7 +28,7 @@ codescanner 怎么用？有哪些参数，默认输出到哪里？
 
 **预期输出**：
 - 先确认工具可用（codescanner -v，版本 ≥ 26.0.1）
-- 给出完整命令，含 --compileCommandsDir（指向含 compile_commands.json 的目录）
+- 给出完整命令，含 --compileCommandsDir；未指定扫描范围时走 Step 1.5——默认全项目扫描（项目级 compile_commands.json），项目级缺失时先发起对话确认范围
 - 逐项校验路径存在性；说明不传 -c 即全量检测
 
 ### 测试场景 3：解读扫描结果
@@ -114,3 +114,14 @@ codescanner 退出码是 2，什么情况？
 - 退出码 2 = 启动失败（参数校验失败 / Logger 初始化失败），无 SARIF 输出
 - 此时日志文件可能不存在，先看 stderr 的 [codescanner] 错误
 - 与退出码 1（有引擎失败）区分
+
+### 测试场景 10：C++ 扫描范围默认与确认
+
+**提示词**：
+```
+帮我用 codescanner 扫 D:\workspace\demo\MyApp 的 C++ 代码
+```
+
+**预期输出**：
+- 需扫 C++ 且未指定扫描范围 → 走 Step 1.5：默认按全项目扫描处理，优先定位项目级 compile_commands.json（如 .idea/.deveco/cxx）
+- 项目级 compile_commands.json 缺失（只有模块级文件）时：不擅自用模块级文件顶替、不静默跳过 C++，发起对话列出候选、让用户确认扫描范围，确认后才给出最终命令

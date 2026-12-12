@@ -107,7 +107,7 @@ const rules = [
             severity: 'high',
             location: `${filePath}:${lineNum}`,
             description: `Tabs 组件有 ${tabContentCount} 个 TabContent 但未设置 cachedMaxCount, 所有已访问页签默认全缓存不释放`,
-            suggestion: '设置 .cachedMaxCount(1, TabsCacheMode.CACHE_BOTH_SIDE) 限制缓存数量',
+            suggestion: 'Tabs 缓存数量不建议过大（建议 cachedMaxCount < 2）：设置 .cachedMaxCount(1, TabsCacheMode.CACHE_BOTH_SIDE) 限制缓存数量',
             evidence: { line: lineNum, tabCount: tabContentCount }
           });
         } else {
@@ -129,7 +129,7 @@ const rules = [
               severity: 'high',
               location: `${filePath}:${lineNum}`,
               description: `Tabs 组件有 ${tabContentCount} 个 TabContent, cachedMaxCount=${cmcValue}(${cmcNum}) 等效不设上限, 全部缓存不释放`,
-              suggestion: `将 cachedMaxCount 设为 1-2（当前页+两侧各1页=3页缓存），超出自动释放`,
+              suggestion: `Tabs 缓存数量不建议过大（建议 cachedMaxCount < 2）：将 cachedMaxCount 设为 1（当前页+两侧各1页=3页缓存），超出自动释放`,
               evidence: { line: lineNum, tabCount: tabContentCount, cachedMaxCount: cmcNum }
             });
           }
@@ -229,7 +229,7 @@ const rules = [
             description: hasConditionalForEach
               ? 'List 内条件分支中使用 ForEach（B 版启用全量加载），一次性全量建好所有子组件，离屏不回收'
               : 'List 内使用 ForEach 而非 LazyForEach, 一次性全量建好所有子组件, 离屏不回收, 内存随 N 线性增长',
-            suggestion: '将 ForEach 替换为 LazyForEach + IDataSource 实现, 仅建可见行+缓冲行',
+            suggestion: '长列表建议使用 Repeat 替代 ForEach 加载列表数据（优先 Repeat; 次之 LazyForEach + IDataSource）: 仅建可见行+缓冲行',
             evidence: { line: lineNum, uses: 'ForEach', conditional: hasConditionalForEach }
           });
         }
@@ -275,7 +275,7 @@ const rules = [
             description: count > 0
               ? `cachedCount(${count}) 设置过大, 可见区外预建 ${count * 2} 项离屏组件常驻内存`
               : `cachedCount(${rawValue}) 使用常量引用, 可能在 B 版设置过大, 需检查 ${rawValue} 的实际值`,
-            suggestion: 'cachedCount 设为 1-3, 一般不超过 5; 离屏节点应自动回收',
+            suggestion: '滚动预加载 CachedCount 不建议设置过大（官方建议 < 2，设为 1）; 离屏节点应自动回收',
             evidence: { line: lineNum, cachedCount: count > 0 ? count : rawValue }
           });
         }
@@ -357,7 +357,7 @@ const rules = [
     }
   },
 
-  // ── H-08: Canvas 替代原生渐变 ──
+  // ── H-13: Canvas 替代原生渐变 ──
   {
     id: 'R-08',
     hotspot_type: 'canvas_gradient',
@@ -382,7 +382,7 @@ const rules = [
     }
   },
 
-  // ── H-09: ImageAnimator 帧集过量 ──
+  // ── H-14: ImageAnimator 帧集过量 ──
   {
     id: 'R-09',
     hotspot_type: 'image_animator_excessive',
@@ -412,7 +412,7 @@ const rules = [
     }
   },
 
-  // ── H-10: GC 后对象未释放 ──
+  // ── R-10: GC 后对象未释放（源码侧专属信号，无 H-XX 对应） ──
   {
     id: 'R-10',
     hotspot_type: 'gc_retention',
@@ -446,7 +446,7 @@ const rules = [
     }
   },
 
-  // ── H-11: Video autoplay + 循环 ──
+  // ── H-15: Video autoplay + 循环 ──
   {
     id: 'R-11',
     hotspot_type: 'video_resident',
@@ -613,16 +613,16 @@ const rules = [
       while ((match = nwebPattern.exec(text)) !== null) {
         matches.push({ index: match.index, line: text.substring(0, match.index).split('\n').length });
       }
-      if (matches.length >= 3) {
+      if (matches.length >= 2) {
         const lineNum = matches[0].line;
         // Check if in aboutToAppear (no cleanup in aboutToDisappear)
         const hasCleanup = text.includes('aboutToDisappear') && (text.includes('destroyNWeb') || text.includes('disposeNode') || text.includes('release'));
         findings.push({
           hotspot_type: 'arkweb_excessive',
-          severity: matches.length >= 5 ? 'high' : 'medium',
+          severity: matches.length >= 5 ? 'high' : (matches.length >= 3 ? 'medium' : 'low'),
           location: `${filePath}:${lineNum}`,
           description: `aboutToAppear 中创建 ${matches.length} 个 Web 组件节点${!hasCleanup ? '，无 aboutToDisappear 释放' : ''}，每个 Web 节点含独立渲染进程，内存开销大`,
-          suggestion: '减少预渲染/预热数量到 1 个；离开页面时释放未使用的 Web 节点；按需创建而非预创建',
+          suggestion: '根据不同机型限制 Web 组件预创建数量（建议离线缓存数量 < 2）；离开页面时释放未使用的 Web 节点；按需创建而非预创建',
           evidence: { webCount: matches.length, line: lineNum, hasCleanup }
         });
       }
@@ -683,6 +683,39 @@ const rules = [
       return findings;
     }
   },
+
+  // ── H-19 Web 离线组件生命周期：渲染完成后应设置 onInactive/onActive ──
+  {
+    id: 'R-19',
+    hotspot_type: 'web_not_set_inactive',
+    severity: 'medium',
+    check(text, filePath) {
+      const findings = [];
+      // Web 组件声明式用法 Web({...}) 或命令式 createNWeb(...)
+      const webPattern = /(?:Web\s*\(\s*\{|createNWeb\s*\()/g;
+      const matches = [];
+      let match;
+      while ((match = webPattern.exec(text)) !== null) {
+        matches.push({ index: match.index, line: text.substring(0, match.index).split('\n').length });
+      }
+      if (matches.length === 0) return findings;
+      // 检查同文件是否调用了 onInactive/onActive 生命周期管理
+      const hasInactive = /\.onInactive\s*\(/.test(text) || /\bonInactive\b\s*\(/.test(text);
+      const hasActive = /\.onActive\s*\(/.test(text) || /\bonActive\b\s*\(/.test(text);
+      if (!hasInactive || !hasActive) {
+        const lineNum = matches[0].line;
+        findings.push({
+          hotspot_type: 'web_not_set_inactive',
+          severity: 'medium',
+          location: `${filePath}:${lineNum}`,
+          description: `文件中有 ${matches.length} 处 Web 组件创建，但${!hasInactive ? '未调用 onInactive' : ''}${!hasInactive && !hasActive ? '且' : ''}${!hasActive ? '未调用 onActive' : ''}。WEB 离线组件渲染完成后应设置为 onInactive 释放渲染资源，激活时再 onActive，否则不可见期间持续占用渲染进程内存`,
+          suggestion: 'WEB 离线组件渲染完成后应设置为 onInactive/onActive：渲染完成（如 onPageEnd/onControllerAttached）后调用 webController.onInactive()，页面恢复可见时调用 onActive()；配合 aboutToDisappear 释放',
+          evidence: { webUsages: matches.length, line: lineNum, hasInactive, hasActive }
+        });
+      }
+      return findings;
+    }
+  },
 ];
 
 // ─── 主分析流程 ─────────────────────────────────────────────────
@@ -723,6 +756,7 @@ function analyzeSource(inputPath) {
 
   const stats = {
     files_scanned: files.length,
+    scanned_files: files,   // 扫描的全部 .ets 文件路径（供报告区分零热点来源）
     total_findings: findings.length,
     by_severity: {
       high: findings.filter(f => f.severity === 'high').length,

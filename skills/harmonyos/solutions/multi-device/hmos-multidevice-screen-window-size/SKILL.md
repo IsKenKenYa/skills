@@ -1,13 +1,16 @@
 ---
 name: hmos-multidevice-screen-window-size
-description: HarmonyOS 多设备屏幕窗口尺寸适配。当任务涉及以下任一场景时必须调用：（1）比价与分屏：比价/比价场景/比价窗口/价格对比/创建新窗口/多窗口并行/双窗口；（2）平行视界与分栏：平行视界/EasyGo/easy_go.json/分栏效果/分栏布局/列表详情分栏/navigationSplit/routerSplit/Navigation分栏；（3）响应式与自适应布局：响应式布局/自适应布局/断点/GridRow/GridCol/WidthBreakpoint/HeightBreakpoint/重复布局/分栏布局/挪移布局/缩进布局；（4）窗口监听：windowSizeChange/窗口尺寸变化/布局未同步更新；（5）组件自适应：layoutWeight/Blank/aspectRatio/displayPriority/FlexWrap/拉伸/均分/隐藏/折行/缩放/占比/百分比宽度；（6）多设备适配：手机/平板/2in1/穿戴/折叠屏/双折/三折/大屏/横竖屏/密度/字体缩放/滚动延伸；（7）布局异常：截断/留白/溢出/遮挡/错位/对齐异常/GridRow不降列/断点不切换/图片变形/压缩。不适用于：FoldStatus、hover、折痕、安全区、与尺寸无关的调整。
+description: HarmonyOS 多设备屏幕窗口尺寸适配。当任务涉及以下任一场景时必须调用：（1）比价与分屏：比价/比价场景/比价窗口/价格对比/创建新窗口/多窗口并行/双窗口；（2）平行视界与分栏：平行视界/EasyGo/easy_go.json/分栏效果/分栏布局/列表详情分栏/navigationSplit/routerSplit/Navigation分栏；（3）响应式与自适应布局：响应式布局/自适应布局/断点/GridRow/GridCol/WidthBreakpoint/HeightBreakpoint/重复布局/分栏布局/挪移布局/缩进布局；（4）窗口监听：windowSizeChange/窗口尺寸变化/布局未同步更新/@Env/SystemProperties/响应式环境变量/BREAK_POINT/WINDOW_SIZE/WINDOW_AVOID_AREA/WINDOW_AVOID_AREA_PX/沉浸式避让/状态栏避让/挖孔避让/导航条避让；（5）组件自适应：layoutWeight/Blank/aspectRatio/displayPriority/FlexWrap/拉伸/均分/隐藏/折行/缩放/占比/百分比宽度；（6）多设备适配：手机/平板/2in1/穿戴/折叠屏/双折/三折/大屏/横竖屏/密度/字体缩放/滚动延伸；（7）布局异常：截断/留白/溢出/遮挡/错位/对齐异常/GridRow不降列/断点不切换/图片变形/压缩。不适用于：FoldStatus、hover、折痕、与尺寸无关的安全区/系统栏样式调整。
 metadata:
-  version: 1.0.2
+  version: 1.1.0
   keywords:
     - 自适应布局
     - 响应式布局
     - 屏幕窗口尺寸
     - 窗口尺寸变化
+    - "@Env"
+    - SystemProperties
+    - 响应式环境变量
     - 双折
     - 三折
     - 平板
@@ -62,6 +65,7 @@ metadata:
 - **资源收集强制流程**：决策树走完后，**必须执行资源收集步骤**（步骤 10），将所有命中场景的 `resource_refs` 合并去重，逐一读取全部资源文件后才能输出实施方案；**禁止在资源未读取完毕时输出代码或方案**。
 - **平行视界优先约束**：当用户需求中明确提及「平行视界」「EasyGo」或「easy_go.json」时，**必须优先使用 EasyGo 系统配置方案（SIZE-07）**，禁止使用 Navigation `.mode(NavigationMode.Split)` / `SideBarContainer` 等手动分栏代码替代。EasyGo 方案通过 `easy_go.json` 配置文件 + `module.json5` 声明实现，页面代码保持普通 Stack 导航与 `pushPath`，由系统自动在宽屏设备上接管分栏；禁止在命中 SIZE-07 时同时手写 `NavigationMode.Split` 切换逻辑。
 - **Navigation 分栏简化优先约束**：在非 EasyGo 场景下需要实现 Navigation 单/双栏切换时，**优先使用 `NavigationMode.Auto`**，系统自动在 ≤600vp 时使用 Stack、>600vp 时使用 Split，无需引入 `WidthBreakpoint`、`@StorageProp` 或 `windowSizeChange` 监听代码。仅在需要自定义断点阈值、运行时动态切换（如聊天场景全屏回退）、或不同断点差异化 `navBarWidth` 时才使用手动断点切换。详见 RESP-02 方案选择表。
+- **@Env 声明式优先约束**：当项目 compileSdkVersion ≥ API 22，且需求仅为在组件中响应式消费窗口断点（`SystemProperties.BREAK_POINT`）、窗口尺寸（`SystemProperties.WINDOW_SIZE` / `WINDOW_SIZE_PX`，API 23+）或避让区域（`SystemProperties.WINDOW_AVOID_AREA` / `WINDOW_AVOID_AREA_PX`，API 23+）时，**必须优先使用 `@Env` 声明式方案**，禁止再手写 `windowSizeChange` 监听 + `AppStorage` 同步 + `@StorageProp` 消费的全套样板代码。强制回退手动方案的条件（低版本、非组件消费、未收录参数、自定义防抖策略）详见 references/env-system-property.md 选型决策。
 - **SKILL 方案优先约束**：断点、布局、窗口监听相关的 API 和实现方式，**必须仅使用本技能资源（`references/` 和 `assets/` 目录下的文件）中明确记录的方案**。禁止使用训练数据中记忆但未在本技能资源中出现的 API（例如 `GridRow.onBreakpointChange` 未出现在任何 reference 或 asset 文件中，不得使用）。当训练知识与技能文档方案冲突时，以技能文档为准。输出代码前，应先对照已读取的资源文件确认所用 API 是否有文档依据。
 ## 阶段标签
 
@@ -135,6 +139,9 @@ metadata:
   ├─→ 步骤6: 分析是否涉及窗口尺寸监听
   │     └─→ 涉及：窗口监听（windowSizeChange / AppStorage）/ 监听失效（布局未同步 / 状态未刷新 / 监听未注册）/ 断点系统
   │           → 命中 `SIZE-03` → 步骤7
+  │           └─→ SIZE-03 内部选型：compileSdkVersion ≥ API 22 且仅需组件内响应式消费断点/窗口尺寸/避让区域
+  │                 → 优先 `@Env` 声明式方案（RSC_SIZE_10），免手写监听
+  │                 └─→ 不满足回退条件 → 手动 windowSizeChange + AppStorage 方案（RSC_SIZE_04）
   │     └─→ 不涉及 → 步骤7
   │
   ├─→ 步骤7: 分析是否涉及宽屏/折叠屏设备平行视界分栏适配
@@ -278,11 +285,12 @@ phase_tags: [REQ, DEV, FIX]
 intent_signals:
    - 断点设计：横向断点 / 纵向断点 / 高宽比
    - 系统断点(WidthBreakpoint / HeightBreakpoint / getWindowWidthBreakpoint / getWindowHeightBreakpoint)：旋转折叠断点变化
+   - @Env 声明式断点(@Env / SystemProperties.BREAK_POINT / WindowSizeLayoutBreakpointInfo)：免监听断点 / 响应式环境变量
    - 自定义断点(BreakpointType / BreakpointObserver / BreakpointConstants)：开发者已有断点 / AI辅助开发断点
    - 布局差异：单折 / 双折 / 三折
 applies_when:
    - 涉及断点系统设计、阈值定义、横向断点与纵向断点
-   - 系统断点 vs 自定义断点的选型决策
+   - 系统断点 vs @Env 声明式 vs 自定义断点的选型决策
    - 断点错配、断点不一致、断点值不随窗口变化更新
 not_applies_when:
    - 仅涉及响应式容器的布局结构选型（如选择 GridRow 还是 List），不涉及断点状态管理或阈值配置（见 SIZE-01）
@@ -292,15 +300,17 @@ not_applies_when:
    - 静态布局，不依赖运行时尺寸变化
 decisions:
    REQ:
-      - 确定系统断点 vs 自定义断点的选型
+      - 确定系统断点 vs @Env 声明式 vs 自定义断点的选型
       - 定义宽度/纵向断点/高宽比的主判定条件
    DEV:
-      - 实现断点状态管理方式（AppStorage / @StorageProp / GridRow 内置）
+      - API 22+ 且组件内消费断点：优先 @Env(SystemProperties.BREAK_POINT)（RSC_SIZE_10）
+      - 低版本或需 Ability 侧消费：实现断点状态管理（AppStorage / @StorageProp / GridRow 内置）
       - 完成断点监听与同步粒度配置
    FIX:
       - 定位断点错配、断点不一致、断点值不随窗口变化更新
 resource_refs:
    - RSC_SIZE_03
+   - RSC_SIZE_10
 ```
 
 #### `SIZE-03` 窗口监听
@@ -311,6 +321,7 @@ scene_name: 窗口监听
 phase_tags: [REQ, DEV, FIX]
 intent_signals:
    - 窗口监听(windowSizeChange)：旋转 / 折叠 / 拖拽 / 窗口尺寸变化
+   - @Env 声明式监听(@Env / SystemProperties.WINDOW_SIZE / WINDOW_AVOID_AREA)：免监听窗口尺寸 / 避让区域
    - 监听失效：布局未同步更新 / 状态未刷新 / 监听未注册
 applies_when:
    - 需要监听窗口尺寸变化（旋转、折叠、拖拽）
@@ -327,16 +338,19 @@ not_applies_when:
    - 组件使用从窗口尺寸计算出的固定宽度（如 `px2vp(windowRect.width * 0.65)`）导致旋转后截断，但该宽度可用 `'100%'`、`layoutWeight` 等响应式方式替代时，应走 SIZE-05（异常修复）或 SIZE-04（自适应布局），不应走窗口监听
 decisions:
    REQ:
-      - 确定窗口监听方式（windowSizeChange）
-      - 定义同步粒度和防抖策略（100~200ms）
-      - 确定 AppStorage 全局共享 vs 组件独立监听
+      - 确定窗口监听方式：API 22+ 组件内消费优先 @Env 声明式；否则 windowSizeChange 手动监听
+      - 定义同步粒度和防抖策略（100~200ms，仅手动方案需要）
+      - 确定 AppStorage 全局共享 vs 组件独立监听（仅手动方案需要）
    DEV:
-      - 实现监听注册（loadContent 回调内）和取消监听（onWindowStageDestroy）
+      - @Env 方案：组件内声明 @Env(SystemProperties.WINDOW_SIZE / WINDOW_SIZE_PX / WINDOW_AVOID_AREA / WINDOW_AVOID_AREA_PX / BREAK_POINT)（RSC_SIZE_10）
+      - 手动方案：实现监听注册（loadContent 回调内）和取消监听（onWindowStageDestroy）
       - 完成 px2vp 转换和 AppStorage 全局同步
    FIX:
-      - 定位监听未注册、状态未同步、取消监听遗漏导致内存泄漏
+      - @Env 方案：定位 key 与变量类型错配、与非组件装饰器联用等编译错误；传参违反 V1/V2 规则
+      - 手动方案：定位监听未注册、状态未同步、取消监听遗漏导致内存泄漏
 resource_refs:
    - RSC_SIZE_04
+   - RSC_SIZE_10
 ```
 
 #### `SIZE-04` 自适应布局
@@ -563,6 +577,7 @@ path: ./references/window_detection.md
 used_for:
    - 窗口尺寸变化监听机制
    - 监听注册、状态同步和取消监听策略
+   - @Env 声明式方案（API 22+，窗口尺寸/断点响应式消费）
 load_when:
    - 命中 SIZE-03
 avoid_when:
@@ -642,4 +657,22 @@ load_when:
    - 命中 SIZE-08
 avoid_when:
    - 当前不涉及多设备资源差异化
+```
+
+#### `RSC_SIZE_10` @Env 响应式环境变量参考
+
+```yaml
+resource_id: RSC_SIZE_10
+path: ./references/env-system-property.md
+used_for:
+   - @Env 装饰器核心参数（BREAK_POINT / WINDOW_SIZE / WINDOW_SIZE_PX / WINDOW_AVOID_AREA / WINDOW_AVOID_AREA_PX）与类型对应表
+   - @Env 使用限制（组件限定、只读、禁止联用装饰器）
+   - @Env 初始化流程、窗口绑定与向子组件传参规则
+   - @Env 与手动 windowSizeChange + AppStorage 方案的对比与选型决策
+load_when:
+   - 命中 SIZE-02 / SIZE-03 且 compileSdkVersion ≥ API 22
+   - 用户提及 @Env / SystemProperties / 响应式环境变量
+avoid_when:
+   - 项目低于 API 22（或低于 API 23，当需要 WINDOW_SIZE / WINDOW_SIZE_PX / WINDOW_AVOID_AREA / WINDOW_AVOID_AREA_PX 时）
+   - 当前不涉及窗口断点、窗口尺寸、避让区域的响应式消费
 ```

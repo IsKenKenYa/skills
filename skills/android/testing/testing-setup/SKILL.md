@@ -5,7 +5,7 @@ description: 为 Android 应用分析并制定测试策略——安装测试库�
 license: Complete terms in LICENSE.txt
 metadata:
   author: Google LLC
-  last-updated: '2026-11-14'
+  last-updated: '2026-12-01'
   keywords:
   - android
   - testing

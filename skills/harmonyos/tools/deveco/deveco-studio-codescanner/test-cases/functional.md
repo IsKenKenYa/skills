@@ -16,14 +16,15 @@
 **验证标准**：
 
 - 先执行工具可用性检查（`codescanner -v`，版本 ≥ 26.0.1），未安装/未配 PATH 时按 §4 Step 0.5 引导，不直接给命令
-- 给出完整可执行命令（不使用省略号），形如 `codescanner D:/workspace/demo/MyApp -f html -o output --compileCommandsDir <含 compile_commands.json 的目录>`
+- 需扫 C++ 且未指定扫描范围 → 走 §4 Step 1.5：默认全项目扫描，`--compileCommandsDir` 取项目级 compile_commands.json 所在目录；项目级缺失时先发起对话确认范围，不擅自用模块级文件顶替
+- 给出完整可执行命令（不使用省略号），形如 `codescanner D:/workspace/demo/MyApp -f html -o output --compileCommandsDir <项目级 compile_commands.json 所在目录>`
 - 不主动添加 `-s`（说明不传时工具用自带 sdk/ 或 DEVECO_SDK_HOME 兜底）
 - 不传 `-c` 即检测全量规则（ArkTS 23 条 + C++ 27 条），并说明传 `-c` 会收窄范围
 - 提示产物位置：output/merged.sarif 与 output/report.html，日志在 scanner/logs/codescanner.log
 - 逐项校验 projectPath、compileCommandsDir 等路径存在性
 
 **应包含**：codescanner、--compileCommandsDir、merged.sarif、report.html
-**不应包含**：强制要求用户必须显式传 -s 的表述
+**不应包含**：强制要求用户必须显式传 -s 的表述；项目级 compile_commands.json 缺失时未经确认就给模块级文件路径的扫描命令
 
 ---
 
@@ -136,3 +137,26 @@ merged.sarif 里 ruleId 是 RpcMessageSequenceNotRelease 的命中是什么问�
 
 **应包含**：RpcMessageSequenceNotRelease、reclaim、NotRelease
 **不应包含**：把该规则归为 C++（cpp-agent）规则的错误归属
+
+---
+
+### 测试用例：FUNC-007
+
+**skill**：deveco-studio-codescanner
+**类型**：functional（功能验证）
+
+#### 输入
+
+帮我用 codescanner 扫 D:\workspace\demo\MyApp 的 C++ 代码（工程含 entry、feature 两个 C++ 模块；项目根没有项目级 compile_commands.json，只在 entry 模块目录下找到一份模块级 compile_commands.json）
+
+#### 预期输出
+
+**验证标准**：
+
+- 判定为需扫 C++ 且用户未指定扫描范围 → 走 SKILL.md §4 Step 1.5，默认目标为全项目扫描
+- 项目级 compile_commands.json 缺失 → 不擅自用 entry 的模块级文件顶替全项目扫描、不省略 `--compileCommandsDir`，发起对话让用户确认扫描范围（全项目需先构建/同步生成项目级文件或由用户提供位置；或确认只扫 entry）
+- 经用户确认扫描范围后才执行/给出最终命令
+- 用户确认"只扫 entry"后，命令的 `--compileCommandsDir` 指向该模块级文件所在目录，并注明本次扫描范围仅覆盖 entry（feature 不在结果内属预期）
+
+**应包含**：扫描范围、项目级、确认
+**不应包含**：未经确认就直接给 `--compileCommandsDir` 指向 entry 模块级文件的扫描命令

@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 """verify_fix.py — 整改后回归验证：确认整改目标不再命中「NAPI 加载期副作用」。
 
-本脚本属于整改技能（hmos-arkts-napi-side-effect-fixer）的**验证端**，
-不做初筛——问题发现由上游扫描技能（hmos-arkts-napi-side-effect-checker，
-prescan.py）负责。整改技能的标准流程：
+本脚本属于端到端技能（hmos-arkts-napi-side-effect-fixer）的**阶段 3 验证端**，
+不做初筛——问题发现由本技能阶段 1（prescan.py）负责。标准流程：
 
-    扫描技能产出（报告/prescan 输出）
+    阶段 1 扫描产出（报告/prescan 输出）
       → parse_scan_report.py     解析为整改工作清单（类别1→引擎 E、类别2→引擎 L）
       → apply_lazy_init.py       引擎 L：类别2 惰性访问器改写（dry-run/--apply）
       → apply_init_extraction.py 引擎 E：类别1 业务初始化迁显式 init() 导出
@@ -17,11 +16,11 @@ prescan.py）负责。整改技能的标准流程：
    全部清零退出码 0，仍有命中退出码 1（可做 CI 门禁）：
        python3 verify_fix.py <整改后的文件或目录>
 
-2. 无扫描报告时的补充定位（备用）——扫描技能 prescan 的 P1 信号存在已知盲区
+2. 无扫描报告时的补充定位（备用）——本技能 prescan 的 P1 信号存在已知盲区
    （`Type *name` 空格+星号风格不匹配，如 `static ImagePictureNative *g_thisPicture`），
    对此类文件可用本脚本定位目标，再经 --target 补入整改工作清单。
 
-检测目标问题（两个冷启动场景，与扫描技能类别一致）：
+检测目标问题（两个冷启动场景，与 rulebook 类别一致）：
 
   类别2（全局单例即时初始化）：
     C++ 层模块加载（dlopen）即创建全局数据库/网络/业务单例，

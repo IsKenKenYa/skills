@@ -138,8 +138,9 @@ extern "C" __attribute__((constructor)) void RegisterEntryModule() {
 
 - 识别 create_native_global_singleton() 位于注册链、与 exports 构建无关 → 类别1 候选
 - 动作实现不可见（仅外部声明，定义不在检查范围）→ 成本不可判定 → 列入待人工确认，禁止静默判 OK
+- 即使工程内存在预编译静态库（`impl/<abi>/lib*_impl.a`），拆符号表/反汇编也不构成实现可见 → 仍判待确认（方案A12）
 - 模块结论为需确认（既非需整改，也非 NAPI OK）
-- 给出人工复核建议：定位实现函数体后按耗时定级
+- 给出人工复核建议：定位实现函数体（源码级）后按耗时定级
 
 **应包含**：人工确认
 

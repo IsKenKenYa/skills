@@ -1,0 +1,37 @@
+{
+  "app": {
+    "bundleName": "com.example.arengine.volume",
+    "vendor": "example",
+    "version": "1.0.0",
+    "versionCode": 1000000
+  },
+  "module": {
+    "name": "entry",
+    "type": "feature",
+    "deviceTypes": [
+      "default",
+      "tablet"
+    ],
+    "deliveryWithInstall": true,
+    "installationFree": false,
+    "abilities": [
+      {
+        "name": "EntryAbility",
+        "srcEntry": "./ets/entryability/EntryAbility.ts",
+        "description": "AR Engine Volume Measurement",
+        "icon": "$media:icon",
+        "label": "AR Volume Measurement",
+        "launchType": "singleton",
+        "permissions": [
+          "ohos.permission.CAMERA"
+        ],
+        "metadata": [
+          {
+            "name": "arkui-x",
+            "value": "xcomponent"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -5,7 +5,7 @@ description: 审计、发现缺口并修复 Android 权限与 IPC 组件安全�
 license: Complete terms in LICENSE.txt
 metadata:
   author: Google LLC
-  last-updated: '2026-11-10'
+  last-updated: '2026-12-04'
   keywords:
   - recipe
   - Android
@@ -440,7 +440,7 @@ class RuntimePermissionsActivity : ComponentActivity() {
 ## 7. Zero-permission alternatives and sequential flows
 
 When implementing photo or media selection, you must follow the instructions in
-the [Photo Picker API guide](https://developer.android.com/training/data-storage/shared/photopicker) to avoid requesting broad storage permissions.
+the [Photo Picker API guide](references/android/training/data-storage/shared/photo-picker/index.md) to avoid requesting broad storage permissions.
 
 - **Photo Picker** : Prefer `ActivityResultContracts.PickVisualMedia()` over requesting wide storage permissions (`READ_MEDIA_IMAGES`, `READ_EXTERNAL_STORAGE`).
 - **Sequential Location Flow** : Request `ACCESS_FINE_LOCATION` and `ACCESS_COARSE_LOCATION` first. Never request `ACCESS_BACKGROUND_LOCATION` simultaneously. Only request background location in a separate step after foreground is granted.

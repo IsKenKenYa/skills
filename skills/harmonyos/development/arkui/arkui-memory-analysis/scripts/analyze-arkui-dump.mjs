@@ -256,29 +256,47 @@ function detectHiddenPageSubtrees(root, memMap) {
 
 function detectTabsCacheNotReleased(root, memMap) {
   const findings = [];
-  // H-02: 多个 TabContent 子树同时存活
-  const tabContents = findNodesByTag(root, ['TabContent', 'tabContent']);
-  if (tabContents.length >= 3) {
-    // Check how many are invisible but still in tree
-    let invisibleTabs = 0;
-    let invisibleMemKB = 0;
-    for (const tc of tabContents) {
-      const visible = tc.facts?.VisibleAndActive;
-      if (visible === '0') {
-        invisibleTabs++;
-        const mem = subtreeMem(tc, memMap);
-        invisibleMemKB += mem.base + mem.dma;
+  // H-02: 多个 TabContent 子树同时存活（已构建内容但不可见）——按单个 Tabs 评估
+  // 各 Tabs 节点分别统计（嵌套 Tabs 不下钻、内层独立评估，与 H-03 口径一致），
+  // 避免跨层/多 Tabs 全局拼凑计数导致误报
+  const tabsNodes = findNodesByTag(root, ['Tabs', 'tabs']);
+  for (const tabs of tabsNodes) {
+    const tabContents = [];
+    (function findTC(n) {
+      for (const c of (n.children || [])) {
+        if (c.tag === 'Tabs' || c.tag === 'tabs') continue;
+        if (c.tag === 'TabContent' || c.tag === 'tabContent') tabContents.push(c);
+        findTC(c);
       }
-    }
-    if (invisibleTabs >= 2) {
-      findings.push({
-        hotspot_type: 'tabs_cache_not_released',
-        severity: invisibleMemKB > 10240 ? 'high' : 'medium',
-        location: `${buildNodeLocation(tabs)} (${tabContents.length} TabContent, ${invisibleTabs} invisible)`,
-        description: `${tabContents.length} 个 TabContent 同时存活, 其中 ${invisibleTabs} 个不可见但仍缓存, 估算 ${(invisibleMemKB / 1024).toFixed(1)}MB 被缓存占用`,
-        suggestion: '设置 Tabs.cachedMaxCount(1, TabsCacheMode.CACHE_BOTH_SIDE) 限制缓存; aboutToDisappear 释放 PixelMap',
-        evidence: { totalTabs: tabContents.length, invisibleTabs, invisibleMemKB }
-      });
+    })(tabs);
+    if (tabContents.length >= 3) {
+      // 只统计已构建内容（descendants > 0）且不可见的 TabContent
+      // 空的 TabContent（0 descendants）不算缓存占用，可能是预加载的空页签
+      // 与 H-03 划界：仅统计当前可见页**之前**的不可见已构建页（已访问被缓存范畴）；
+      // 之后的属预加载未来页（H-03 范畴），不计入避免重复报告。无可见页时无法判定方向，
+      // 保守全部计入
+      const currentIdx = tabContents.findIndex(tc => tc.facts?.VisibleAndActive === '1');
+      let invisibleTabs = 0;
+      let invisibleMemKB = 0;
+      for (const tc of tabContents) {
+        const visible = tc.facts?.VisibleAndActive;
+        if (currentIdx >= 0 && tabContents.indexOf(tc) > currentIdx) continue;  // 前向页归 H-03
+        if (visible === '0' && countDescendants(tc) > 0) {
+          invisibleTabs++;
+          const mem = subtreeMem(tc, memMap);
+          invisibleMemKB += mem.base + mem.dma;
+        }
+      }
+      if (invisibleTabs >= 2) {
+        findings.push({
+          hotspot_type: 'tabs_cache_not_released',
+          severity: invisibleMemKB > 10240 ? 'high' : 'medium',
+          location: `${tabContents[0] ? buildNodeLocation(tabContents[0]) : 'Tabs'} — ${tabContents.length} TabContent, ${invisibleTabs} cached invisible (behind current)`,
+          description: `${tabContents.length} 个 TabContent 同时存活, 当前页之前有 ${invisibleTabs} 个已访问页签不可见但仍缓存, 估算 ${(invisibleMemKB / 1024).toFixed(1)}MB 被缓存占用`,
+          suggestion: 'Tabs 缓存数量不建议过大（建议 cachedMaxCount < 2，如 cachedMaxCount(1, TabsCacheMode.CACHE_BOTH_SIDE)）; aboutToDisappear 释放 PixelMap',
+          evidence: { totalTabs: tabContents.length, invisibleTabs, invisibleMemKB, detectionSide: 'dump' }
+        });
+      }
     }
   }
   return findings;
@@ -290,22 +308,38 @@ function detectPreloadedInvisibleTabs(root, memMap) {
   // In dump, look for Tabs node where only first TabContent is visible
   const tabsNodes = findNodesByTag(root, ['Tabs', 'tabs']);
   for (const tabs of tabsNodes) {
-    const tabContents = tabs.children.filter(c => c.tag === 'TabContent' || c.tag === 'tabContent');
+    // 搜索 Tabs 后代中的 TabContent（不限于直接子节点）；嵌套 Tabs 不下钻——
+    // 内层 Tabs 的 TabContent 由其自身的 Tabs 节点单独评估，避免跨层重复计数/放大
+    const tabContents = [];
+    (function findTC(n) {
+      for (const c of (n.children || [])) {
+        if (c.tag === 'Tabs' || c.tag === 'tabs') continue;
+        if (c.tag === 'TabContent' || c.tag === 'tabContent') tabContents.push(c);
+        findTC(c);
+      }
+    })(tabs);
     if (tabContents.length >= 3) {
       const visibleOnes = tabContents.filter(tc => tc.facts?.VisibleAndActive === '1');
       const builtInvisible = tabContents.filter(tc => tc.facts?.VisibleAndActive === '0' && countDescendants(tc) > 5);
-      if (builtInvisible.length >= 1 && visibleOnes.length <= 1) {
-        const mem = builtInvisible.reduce((sum, tc) => {
+      // 区分预加载与缓存（与 H-02 划界）：当前可见页**之后**的不可见构建页 = 预加载未来页
+      // （H-03 范畴）；**之前**的 = 已访问页被缓存（H-02 范畴，cachedMaxCount 行为）。
+      // 无可见页时无法判定方向，保守沿用旧口径（全部计入）
+      const currentIdx = tabContents.findIndex(tc => tc.facts?.VisibleAndActive === '1');
+      const aheadBuilt = currentIdx >= 0
+        ? builtInvisible.filter(tc => tabContents.indexOf(tc) > currentIdx)
+        : builtInvisible;
+      if (aheadBuilt.length >= 1 && visibleOnes.length <= 1) {
+        const mem = aheadBuilt.reduce((sum, tc) => {
           const m = subtreeMem(tc, memMap);
           return sum + m.base + m.dma;
         }, 0);
         findings.push({
           hotspot_type: 'tabs_preload_invisible',
           severity: mem > 10240 ? 'high' : 'medium',
-          location: `${builtInvisible[0] ? buildNodeLocation(builtInvisible[0]) : 'Tabs'} (${builtInvisible.length} preloaded invisible TabContent, ${mem.toFixed(0)}KB)`,
-          description: `当前仅 ${visibleOnes.length} 个页签可见, 但 ${builtInvisible.length} 个不可见页签已被构建(预加载), 估算 ${(mem / 1024).toFixed(1)}MB 预加载成本`,
-          suggestion: '仅在用户有明确意图时 preloadItems 相邻页; 不要在 Tabs.onAppear 预加载非相邻页签',
-          evidence: { visibleTabs: visibleOnes.length, preloadedInvisible: builtInvisible.length, memKB: mem }
+          location: `${aheadBuilt[0] ? buildNodeLocation(aheadBuilt[0]) : 'Tabs'} (${aheadBuilt.length} preloaded invisible TabContent, ${mem.toFixed(0)}KB)`,
+          description: `当前仅 ${visibleOnes.length} 个页签可见, 但 ${aheadBuilt.length} 个不可见页签已被构建(预加载, 位于当前页之后), 估算 ${(mem / 1024).toFixed(1)}MB 预加载成本`,
+          suggestion: '不推荐预加载不可见的 Tab 页面，合理使用 preloadItem：仅在用户有明确意图时预加载相邻页签; 不要在 Tabs.onAppear 预加载非相邻页签',
+          evidence: { visibleTabs: visibleOnes.length, preloadedInvisible: aheadBuilt.length, memKB: mem, detectionSide: 'dump' }
         });
       }
     }
@@ -328,22 +362,57 @@ function detectListNonLazy(root) {
         findings.push({
           hotspot_type: 'list_non_lazy',
           severity: items.length > 100 ? 'high' : 'medium',
-          location: `${buildNodeLocation(container)} (${items.length} ListItem, no LazyForEach detected)`,
+          location: `${buildNodeLocation(list)} (${items.length} ListItem, no LazyForEach detected)`,
           description: `List 内有 ${items.length} 个 ListItem 全量构建, 未检测到 LazyForEach 懒加载, 离屏节点不回收`,
-          suggestion: '将 ForEach 替换为 LazyForEach + IDataSource 实现, 仅建可见行+缓冲行',
+          suggestion: '长列表建议使用 Repeat 替代 ForEach 加载列表数据（优先 Repeat; 次之 LazyForEach + IDataSource）: 仅建可见行+缓冲行',
           evidence: { itemCount: items.length, hasLazyForEach: false }
         });
       }
     }
   }
+  // H-05（子节点数量口径）: 滚动容器内 ForEach 直接构建的子节点过多（≥5）→ 全量构建未懒加载。
+  // ForEach 的子节点 = 一次性构建的列表项；LazyForEach/懒加载 Repeat 只构建可见+缓冲项。
+  // 阈值：子节点数 ≥ 5（含 5）；限定滚动容器（List/Grid/Swiper/WaterFlow/Scroll）——
+  // 非滚动容器（Column/Row 等静态布局）无法通过 LazyForEach/Repeat 虚拟化回收，
+  // 不命中 H-05（可结合原则 4 数量比率评估）。该口径按每个 ForEach 独立判定，
+  // 不受同容器是否另有 LazyForEach 影响（与容器整体判定路径的「并存跳过」区分）。
+  const SCROLL_TAGS = ['list', 'grid', 'swiper', 'waterflow', 'scroll'];
+  (function walkForEach(node, inScroll) {
+    const cur = inScroll || SCROLL_TAGS.includes((node.tag || '').toLowerCase());
+    if (node.tag === 'ForEach' && cur) {
+      const childCount = (node.children || []).length;
+      if (childCount >= 5) {
+        findings.push({
+          hotspot_type: 'list_non_lazy',
+          severity: childCount > 100 ? 'high' : 'medium',
+          location: `${buildNodeLocation(node)} — 滚动容器内 ForEach 直接构建 ${childCount} 个子节点（≥5）`,
+          description: `滚动容器内 ForEach 下子节点过多（${childCount} 个，阈值 5），一次性全量构建列表数据未懒加载; 长列表应优先使用 Repeat，次之 LazyForEach`,
+          suggestion: '长列表建议使用 Repeat 替代 ForEach 加载列表数据（优先 Repeat; 次之 LazyForEach + IDataSource）: 仅建可见行+缓冲行',
+          evidence: { forEachChildCount: childCount, inScrollContainer: true, detectionSide: 'dump' }
+        });
+      }
+    }
+    for (const c of (node.children || [])) walkForEach(c, cur);
+  })(root, false);
   return findings;
+}
+
+// Repeat 是否为懒加载（virtualScroll）：节点 raw 中含 cachedItems 缓存行。
+// 该行格式为 parser 的 raw[] 扫描字段（ArkUIDumpViewer docs/dump-field-reference.md「cachedItems:」
+// 前缀，游离根 detachedType「Repeat缓存」同源判定），已用 V6 哔哩哔哩 dump 行为验证：
+// 带 cachedItems 的 Grid>Repeat 在 H-05 中不再被判为非懒加载。
+// 供 detectListCachedCountTooLarge（H-06 lazyContainerOf）与 detectGridSwiperNotLazy（H-05）共用，
+// 保证两处对 Repeat 的懒加载归类一致。
+function repeatIsLazyNode(n) {
+  // 大小写敏感：parser 区分 CachedItems:（LazyForEach 缓存）与 cachedItems:（Repeat 缓存）
+  return !!(n && n.raw && n.raw.some(l => /cachedItems:/.test(l)));
 }
 
 function detectListCachedCountTooLarge(root) {
   const findings = [];
   // H-06: LazyForEach 缓存的离屏节点过多
-  // Look for LazyForEach cached items in detached roots
-  const detachedRoots = root.forest === 'forest' ? root.children.slice(1) : [];
+  // 1. 检查游离根中的 LazyForEach缓存/Repeat缓存
+  const detachedRoots = root.forest ? root.children.slice(1) : [];
   for (const det of detachedRoots) {
     if (det.detachedType === 'LazyForEach缓存' || det.detachedType === 'Repeat缓存') {
       const cachedCount = countDescendants(det);
@@ -353,10 +422,80 @@ function detectListCachedCountTooLarge(root) {
           severity: cachedCount > 100 ? 'high' : 'medium',
           location: `${buildNodeLocation(det)} (${cachedCount} cached nodes)`,
           description: `LazyForEach/Repeat 缓存了 ${cachedCount} 个离屏节点, cachedCount 可能设置过大`,
-          suggestion: '将 cachedCount 设为 1-3, 一般不超过 5; 离屏节点应自动回收',
+          suggestion: '滚动预加载 CachedCount 不建议设置过大（官方建议 < 2，设为 1）; 离屏节点应自动回收',
           evidence: { cachedCount, detachedType: det.detachedType }
         });
       }
+    }
+  }
+  // 1b. 按缓存宿主统计 CachedItems 数（≈cachedCount 值）：宿主 LazyForEach/Repeat 的
+  // CachedItems:/cachedItems: 行列出全部缓存项 [[Tag,id,..],...]，单项数量 > 3 即 cachedCount 过大
+  // （与源码侧 R-06 的 cachedCount > 3 阈值对齐；覆盖「根多而每根后代少」的浅缓存场景——
+  // 该场景单根后代 ≤ 20 不触发分支 1）
+  (function findCacheHosts(n) {
+    if (n.tag === 'LazyForEach' || n.tag === 'lazyforeach' || n.tag === 'Repeat' || n.tag === 'repeat') {
+      let hostCount = 0;
+      for (const line of (n.raw || [])) {
+        // 大小写敏感：CachedItems:(LazyForEach) / cachedItems:(Repeat)，与 parser 判定同源
+        if (/^CachedItems:|^cachedItems:/.test(line)) {
+          hostCount += (line.match(/\[[^\]]*\]/g) || []).length;
+        }
+      }
+      if (hostCount > 3) {
+        findings.push({
+          hotspot_type: 'list_cachedcount_too_large',
+          severity: hostCount > 10 ? 'high' : 'medium',
+          location: `${buildNodeLocation(n)} (cachedCount≈${hostCount})`,
+          description: `${n.tag} 的 CachedItems 缓存了 ${hostCount} 个离屏项, cachedCount 可能设置过大（阈值 1-3）`,
+          suggestion: '滚动预加载 CachedCount 不建议设置过大（官方建议 < 2，设为 1）; 离屏节点应自动回收',
+          evidence: { cachedCount: hostCount, detectionSide: 'host-cacheditems' }
+        });
+      }
+    }
+    (n.children || []).forEach(findCacheHosts);
+  })(root);
+  // 2. 检查主树中不可见的 ListItem/GridItem/FlowItem（cachedCount 过大时离屏节点在树内 VisibleAndActive=0）
+  // 仅遍历主树（forest 第一个子节点），避免与游离根路径重复统计
+  // 排除：①隐藏页面/隐藏 TabContent 下的节点（H-01/H-02/H-03 范畴）②非懒加载容器（ForEach 与
+  // 不带 cachedItems 的全量构建 Repeat，H-05 范畴）
+  // 按懒加载容器逐个统计（不跨容器累加：多个健康列表各自缓存 2-3 个离屏项不应误报），
+  // 单个容器 > 5 才报，与 detectGridSwiperNotLazy 的按容器口径一致
+  const mainRoot = root.forest ? root.children[0] : root;
+  const itemTags = ['ListItem', 'listItem', 'GridItem', 'griditem', 'FlowItem', 'flowitem'];
+  function allAncestorsVisible(node) {
+    for (let p = node.parent; p; p = p.parent) {
+      if (p.facts?.VisibleAndActive === '0') return false; // 祖先不可见 → 属于隐藏页面/Tab 范畴
+    }
+    return true; // 所有祖先可见
+  }
+  // 节点所属的懒加载容器：向上找最近的 LazyForEach，或带 cachedItems 的懒加载 Repeat
+  function lazyContainerOf(node) {
+    for (let p = node.parent; p; p = p.parent) {
+      if (p.tag === 'LazyForEach' || p.tag === 'lazyforeach') return p;
+      if ((p.tag === 'Repeat' || p.tag === 'repeat') && repeatIsLazyNode(p)) return p;
+    }
+    return null;
+  }
+  const perContainer = new Map(); // 懒加载容器节点 -> { count, first }
+  for (const n of findNodesByTag(mainRoot, itemTags)) {
+    if (n.facts?.VisibleAndActive !== '0') continue;
+    if (!allAncestorsVisible(n)) continue;
+    const c = lazyContainerOf(n);
+    if (!c) continue;
+    const rec = perContainer.get(c) || { count: 0, first: n };
+    rec.count++;
+    perContainer.set(c, rec);
+  }
+  for (const [container, rec] of perContainer) {
+    if (rec.count > 5) {
+      findings.push({
+        hotspot_type: 'list_cachedcount_too_large',
+        severity: rec.count > 50 ? 'high' : 'medium',
+        location: `${buildNodeLocation(rec.first)} — ${rec.count} invisible ${rec.first.tag} nodes under ${container.tag} (cachedCount 可能过大)`,
+        description: `主树中懒加载容器 ${container.tag} 下有 ${rec.count} 个不可见的 ${rec.first.tag} (VisibleAndActive=0), 可能是 cachedCount 设置过大导致离屏节点常驻`,
+        suggestion: '滚动预加载 CachedCount 不建议设置过大（官方建议 < 2，设为 1）; 离屏节点应自动回收',
+        evidence: { invisibleItemCount: rec.count, containerTag: container.tag, detectionSide: 'in-tree-lazy' }
+      });
     }
   }
   return findings;
@@ -410,7 +549,7 @@ function detectDeepNesting(root) {
         severity: maxRedundantChain > 10 ? 'high' : 'medium',
         location: `${deepestNode ? buildNodeLocation(deepestNode) : 'unknown'} (maxDepth=${maxDepth}, maxContainerChain=${maxRedundantChain})`,
         description: `组件树最大深度 ${maxDepth}, 容器连续嵌套 ${maxRedundantChain} 层, 存在冗余布局写法`,
-        suggestion: '扁平化布局: @Builder 分解各区域, 每区 2-4 层嵌套; 移除无内容空容器; ForEach 单层遍历',
+        suggestion: '不应过多嵌套容器组件（建议嵌套层级 < 10）; 扁平化布局: @Builder 分解各区域, 每区 2-4 层嵌套; 移除无内容空容器; ForEach 单层遍历',
         evidence: { maxDepth, maxContainerChain: maxRedundantChain }
       });
     }
@@ -420,7 +559,7 @@ function detectDeepNesting(root) {
 
 function detectCanvasFullsreen(root) {
   const findings = [];
-  // H-08: Canvas 全屏(可能用于渐变背景)
+  // H-13: Canvas 全屏(可能用于渐变背景)
   const canvasNodes = findNodesByTag(root, ['Canvas', 'canvas']);
   for (const canvas of canvasNodes) {
     if (canvas.frame && canvas.frame.w > 500 && canvas.frame.h > 500) {
@@ -440,7 +579,7 @@ function detectCanvasFullsreen(root) {
 
 function detectImageAnimatorExcessive(root) {
   const findings = [];
-  // H-09: ImageAnimator 下大量 Image 子节点
+  // H-14: ImageAnimator 下大量 Image 子节点
   const animNodes = findNodesByTag(root, ['ImageAnimator', 'imageAnimator', 'AnimatedImage']);
   for (const anim of animNodes) {
     const images = anim.children.filter(c => c.tag === 'Image' || c.tag === 'image');
@@ -454,7 +593,7 @@ function detectImageAnimatorExcessive(root) {
       findings.push({
         hotspot_type: 'image_animator_excessive',
         severity: totalDma > 10240 ? 'high' : 'medium',
-        location: `${buildNodeLocation(ia)} (${images.length} frames, ~${totalDma.toFixed(0)}KB)`,
+        location: `${buildNodeLocation(anim)} (${images.length} frames, ~${totalDma.toFixed(0)}KB)`,
         description: `ImageAnimator 有 ${images.length} 帧, 估算总 DMA ${(totalDma / 1024).toFixed(1)}MB, 全部帧预解码常驻 native heap`,
         suggestion: '控制帧数 ≤ 10; 对帧图下采样到展示尺寸; 用 string/Resource src 让组件按需解码; aboutToDisappear 释放 PixelMap',
         evidence: { frameCount: images.length, estimatedDmaKB: totalDma }
@@ -466,7 +605,7 @@ function detectImageAnimatorExcessive(root) {
 
 function detectVideoResident(root) {
   const findings = [];
-  // H-11: Video 组件在非视频页
+  // H-15: Video 组件在非视频页
   const videoNodes = findNodesByTag(root, ['Video', 'video']);
   for (const video of videoNodes) {
     if (video.frame && video.frame.w > 200 && video.frame.h > 100) {
@@ -485,25 +624,27 @@ function detectVideoResident(root) {
 
 function detectLargeImages(root, memMap) {
   const findings = [];
-  // Extra: 大量大图导致 DMA 过高
+  // Extra: 大量大图导致 DMA 过高（autoResize=true 时不报，系统会下采样）
   const imageNodes = findNodesByTag(root, ['Image', 'image']);
-  let largeImages = 0;
-  let totalDma = 0;
-  let firstLargeImg = null;
+  let largeImages = 0;       // 未下采样（autoResize≠true）的大图数：数量与 DMA 只统计产生实际内存占用者
+  let totalDma = 0;          // 未下采样大图的理论 DMA（true 时系统按显示尺寸下采样，不计）
+  let firstLargeImg = null;  // 锚点取第一个未下采样大图
   for (const img of imageNodes) {
-    if (img.rawImageSize && img.rawImageSize.w * img.rawImageSize.h > 500 * 500) {
-      largeImages++;
-      totalDma += img.rawImageSize.w * img.rawImageSize.h * 4 / 1024;
-      if (!firstLargeImg) firstLargeImg = img;
-    }
+    if (!img.rawImageSize || img.rawImageSize.w * img.rawImageSize.h <= 500 * 500) continue;
+    if (img.autoResize === true) continue; // 系统会下采样，不计入数量与 DMA
+    largeImages++;
+    totalDma += img.rawImageSize.w * img.rawImageSize.h * 4 / 1024;
+    if (!firstLargeImg) firstLargeImg = img;
   }
-  if (largeImages > 5 && totalDma > 20480) { // >20MB
+  // 未下采样大图合计理论 DMA > 20MB 即报（≥1 张即可——单张超大图如 6000×4000≈91.6MB
+  // 浪费同样命中；20MB 实际浪费本身就是信号，数量不作为前置条件）
+  if (largeImages >= 1 && totalDma > 20480) {
     findings.push({
       hotspot_type: 'large_images_excessive',
       severity: totalDma > 51200 ? 'high' : 'medium',
-      location: `${firstLargeImg ? buildNodeLocation(firstLargeImg) : 'root'} — ${largeImages} large Image nodes (~${(totalDma / 1024).toFixed(1)}MB total DMA)`,
-      description: `${largeImages} 个大尺寸 Image 组件(>500×500), 总 DMA 约 ${(totalDma / 1024).toFixed(1)}MB`,
-      suggestion: '对大图下采样到展示尺寸; 使用 SVG 替代位图; 非可见图片不预解码; 滚动列表用 LazyForEach 按需加载',
+      location: `${firstLargeImg ? buildNodeLocation(firstLargeImg) : 'root'} — ${largeImages} non-downsampled large Image nodes (~${(totalDma / 1024).toFixed(1)}MB DMA)`,
+      description: `${largeImages} 个未启用 autoResize 的大尺寸 Image 组件(>500×500), 合计理论 DMA 约 ${(totalDma / 1024).toFixed(1)}MB`,
+      suggestion: '图片大小尽量和组件大小保持一致，图片过大场景建议对图片降采样; 使用 SVG 替代位图; 非可见图片不预解码; 滚动列表用 LazyForEach 按需加载',
       evidence: { largeImageCount: largeImages, totalDmaKB: totalDma }
     });
   }
@@ -513,7 +654,7 @@ function detectLargeImages(root, memMap) {
 function detectDetachedCaches(root) {
   const findings = [];
   // Extra: 大量游离缓存根
-  const detachedRoots = root.forest === 'forest' ? root.children.slice(1) : [];
+  const detachedRoots = root.forest ? root.children.slice(1) : [];
   let totalCached = 0;
   let cacheTypes = {};
   for (const det of detachedRoots) {
@@ -528,7 +669,7 @@ function detectDetachedCaches(root) {
       severity: totalCached > 500 ? 'high' : 'medium',
       location: `${detachedRoots[0] ? buildNodeLocation(detachedRoots[0]) : 'root'} — ${detachedRoots.length} detached roots (${totalCached} total cached nodes)`,
       description: `游离缓存根 ${detachedRoots.length} 个, 总缓存节点 ${totalCached} 个: ${JSON.stringify(cacheTypes)}`,
-      suggestion: '检查 LazyForEach/Repeat/Reusable 缓存是否合理释放; 游离缓存过多说明组件被缓存但未回收',
+        suggestion: '退入后台时，滚动列表组件缓存池应该及时释放; 检查 LazyForEach/Repeat/Reusable 缓存游离残留，页面离开时主动回收',
       evidence: { detachedCount: detachedRoots.length, totalCached, cacheTypes }
     });
   }
@@ -544,7 +685,7 @@ function detectNavStackTooDeep(root) {
       severity: 'high',
       location: `${navNodes[0] ? buildNodeLocation(navNodes[0]) : 'root'} — ${navNodes.length} NavDestination nodes in tree`,
       description: `页面栈中有 ${navNodes.length} 个 NavDestination 节点，页面栈过深，每页持有独立组件树和数据`,
-      suggestion: '限制 NavPathStack 深度；用 replacePath 替代 pushPath；离开页面时 pop() 释放',
+      suggestion: '多层页面场景应限制页面数量（建议页面层级 < 5）; 限制 NavPathStack 深度；用 replacePath 替代 pushPath；离开页面时 pop() 释放',
       evidence: { navDestinationCount: navNodes.length }
     });
   }
@@ -554,7 +695,7 @@ function detectNavStackTooDeep(root) {
 function detectImperativeNodes(root) {
   const findings = [];
   // Check detached roots for CNode/ArkTsFrameNode types
-  const detachedRoots = root.forest === 'forest' ? root.children.slice(1) : [];
+  const detachedRoots = root.forest ? root.children.slice(1) : [];
   let imperativeCount = 0;
   let firstImperative = null;
   for (const det of detachedRoots) {
@@ -639,11 +780,16 @@ function detectGridSwiperNotLazy(root) {
     const containerName = container.tag;
     // Check for ForEach/Repeat (non-lazy iteration)
     const hasForEach = container.children.some(c => c.tag === 'ForEach' || c.tag === 'foreach');
-    const hasRepeat = container.children.some(c => c.tag === 'Repeat' || c.tag === 'repeat');
+    // Repeat 启用 virtualScroll（节点带 cachedItems 缓存行）时视为懒加载，与 repeatIsLazyNode/
+    // lazyContainerOf（H-06）共用同一判定；无 cachedItems 的 Repeat 为全量构建，归入非懒加载
+    const repeatNode = container.children.find(c => c.tag === 'Repeat' || c.tag === 'repeat');
+    const repeatIsLazy = repeatIsLazyNode(repeatNode);
+    const hasRepeat = !!repeatNode && !repeatIsLazy;
     const hasLazyForEach = container.children.some(c => c.tag === 'LazyForEach');
     if ((hasForEach || hasRepeat) && !hasLazyForEach) {
       // Count total items in the iteration node
-      const iterNode = container.children.find(c => ['ForEach', 'foreach', 'Repeat', 'repeat'].includes(c.tag));
+      const iterNode = container.children.find(c => ['ForEach', 'foreach'].includes(c.tag))
+        || (hasRepeat ? repeatNode : undefined);
       const itemCount = iterNode ? (iterNode.declaredChildSize || countDescendants(iterNode)) : 0;
       if (itemCount > 10) {
         // Count invisible items
@@ -664,7 +810,7 @@ function detectGridSwiperNotLazy(root) {
             severity: invisibleMemKB > 10240 ? 'high' : 'medium',
             location: `${buildNodeLocation(container)} > ${iterNode?.tag || 'ForEach'} (${itemCount} items, ${invisibleCount} invisible, ~${(invisibleMemKB/1024).toFixed(1)}MB wasted)`,
             description: `${containerName} 内使用 ${iterNode?.tag || 'ForEach'} 而非 LazyForEach, ${itemCount} 个子项全量构建, 其中 ${invisibleCount} 个不可见仍常驻, 估算 ${(invisibleMemKB/1024).toFixed(1)}MB 浪费`,
-            suggestion: '将 ForEach/Repeat 替换为 LazyForEach 实现懒加载; 设合理 cachedCount; 不可见项应自动回收',
+            suggestion: '长列表建议使用 Repeat 替代 ForEach 加载列表数据（优先 Repeat; 次之 LazyForEach）; 设合理 cachedCount; 不可见项应自动回收',
             evidence: { container: containerName, itemCount, invisibleCount, wastedMemKB: invisibleMemKB }
           });
         }
@@ -699,7 +845,7 @@ function detectDeepTreeDepth(root) {
 
 function detectHeavyDetachedRoots(root) {
   const findings = [];
-  const detachedRoots = root.forest === 'forest' ? root.children.slice(1) : [];
+  const detachedRoots = root.forest ? root.children.slice(1) : [];
   for (const det of detachedRoots) {
     const descendantCount = countDescendants(det);
     if (descendantCount < 50) continue; // Skip small detached roots
@@ -730,9 +876,10 @@ function detectHeavyDetachedRoots(root) {
 function detectImageAutoSizeMismatch(root) {
   const findings = [];
   const imageNodes = findNodesByTag(root, ['Image', 'image']);
-  let mismatchCount = 0;
+  let mismatchCount = 0;                  // 全部 ratio>4 错配数（含 autoResize:true 的无害错配）
   let totalWastedKB = 0;
-  let autoResizeFalseCount = 0;
+  let autoResizeFalseCount = 0;          // 系统性信号：rawImageSize>显示尺寸 且未启用 autoResize 的 Image 数
+  let mismatchAutoResizeFalseCount = 0;  // 真实错配数：ratio>4 且未启用 autoResize（产生实际浪费）
   let firstMismatch = null;
   let firstAutoResizeFalse = null;
   for (const img of imageNodes) {
@@ -744,34 +891,47 @@ function detectImageAutoSizeMismatch(root) {
       const ratio = rawArea / displayArea;
       if (ratio > 4) {
         mismatchCount++;
-        totalWastedKB += (rawArea - displayArea) * 4 / 1024;
-        if (!firstMismatch) firstMismatch = img;
+        // 仅未启用 autoResize 的错配产生实际浪费（ArkUI 默认值 false：未设置(null)同样不下采样；
+        // true 时系统按显示尺寸下采样，理论浪费不成立）——与 detectLargeImages 的 !== true 口径一致
+        if (img.autoResize !== true) {
+          mismatchAutoResizeFalseCount++;
+          totalWastedKB += (rawArea - displayArea) * 4 / 1024;
+          if (!firstMismatch) firstMismatch = img;
+        }
       }
     }
-    if (img.autoResize === false) {
+    // 系统性计数仅统计 rawImageSize 大于显示尺寸的图（下采样有实际收益）；
+    // 放大图（raw < display）与尺寸匹配的图下采样无收益，不计入，避免小图误报「超大图」
+    if (img.autoResize !== true && rawArea > displayArea) {
       autoResizeFalseCount++;
       if (!firstAutoResizeFalse) firstAutoResizeFalse = img;
     }
   }
-  if (mismatchCount > 3) {
+  // 大图检测：autoResize=true 时系统会下采样，实际 DMA 浪费远小于理论值
+  // 仅当 mismatch 范围内存在未启用 autoResize 的真实错配时才报大图
+  if (mismatchCount > 3 && mismatchAutoResizeFalseCount > 0) {
     findings.push({
       hotspot_type: 'large_images_excessive',
       severity: totalWastedKB > 10240 ? 'high' : 'medium',
-      location: `${firstMismatch ? buildNodeLocation(firstMismatch) : 'root'} — ${mismatchCount} Image nodes with rawImageSize >> display size (~${(totalWastedKB/1024).toFixed(1)}MB wasted${autoResizeFalseCount > 0 ? `, ${autoResizeFalseCount} autoResize:false` : ''})`,
-      description: `${mismatchCount} 个 Image 组件的 rawImageSize 远大于显示尺寸（>4 倍）${autoResizeFalseCount > 0 ? `，${autoResizeFalseCount} 个 autoResize:false 未下采样` : ''}，浪费约 ${(totalWastedKB/1024).toFixed(1)}MB`,
-      suggestion: '启用 Image.autoResize(true) 按显示尺寸下采样；大图避免 syncLoad:true 阻塞主线程',
-      evidence: { mismatchCount, totalWastedKB, autoResizeFalseCount }
+      location: `${firstMismatch ? buildNodeLocation(firstMismatch) : 'root'} — ${mismatchCount} Image nodes with rawImageSize >> display size (~${(totalWastedKB/1024).toFixed(1)}MB wasted, ${mismatchAutoResizeFalseCount} autoResize not enabled)`,
+      description: `${mismatchCount} 个 Image 组件的 rawImageSize 远大于显示尺寸（>4 倍），其中 ${mismatchAutoResizeFalseCount} 个未启用 autoResize（默认不下采样），浪费约 ${(totalWastedKB/1024).toFixed(1)}MB`,
+      suggestion: '图片大小尽量和组件大小保持一致，图片过大场景建议对图片降采样：启用 Image.autoResize(true) 按显示尺寸下采样；大图避免 syncLoad:true 阻塞主线程',
+      evidence: { mismatchCount, totalWastedKB, mismatchAutoResizeFalseCount }
     });
   }
-  // Report many autoResize:false even without size mismatch (itself a systemic issue)
-  if (autoResizeFalseCount > 10 && mismatchCount <= 3) {
+  // Report many autoResize-not-enabled even without real size mismatch (itself a systemic issue)。
+  // 门槛用真实错配数（mismatchAutoResizeFalseCount）：autoResize:true 的无害错配不计入，
+  // 避免「无害错配抬高 mismatchCount」压制系统性告警
+  if (autoResizeFalseCount > 10 && mismatchAutoResizeFalseCount <= 3) {
     findings.push({
       hotspot_type: 'large_images_excessive',
       severity: autoResizeFalseCount > 50 ? 'high' : 'medium',
-      location: `${firstAutoResizeFalse ? buildNodeLocation(firstAutoResizeFalse) : 'root'} — ${autoResizeFalseCount} Image nodes with autoResize:false`,
-      description: `${autoResizeFalseCount} 个 Image 组件未启用 autoResize（下采样），大图会以原始分辨率解码常驻内存。即使当前 rawImageSize 与显示尺寸匹配，未来替换为大图时会产生浪费`,
-      suggestion: '启用 Image.autoResize(true) 让系统按显示尺寸下采样；全局搜索 autoResize:false 统一改为 true',
-      evidence: { autoResizeFalseCount, mismatchCount }
+      location: `${firstAutoResizeFalse ? buildNodeLocation(firstAutoResizeFalse) : 'root'} — ${autoResizeFalseCount} Image nodes (raw > display, autoResize not enabled)`,
+      description: `${autoResizeFalseCount} 个 rawImageSize 大于显示尺寸的 Image 组件未启用 autoResize（未设置时默认不启用），会以原始分辨率解码常驻内存`,
+      suggestion: '启用 Image.autoResize(true) 让系统按显示尺寸下采样；全局搜索统一显式设置 autoResize(true)',
+      // 注意：不可添加 mismatchAutoResizeFalseCount 键（liSpec 依它识别 ratio 分支），
+      // 真实错配数以 realMismatchCount 键暴露
+      evidence: { autoResizeFalseCount, mismatchCount, realMismatchCount: mismatchAutoResizeFalseCount }
     });
   }
   return findings;
@@ -792,7 +952,7 @@ function detectForEachRatio(root) {
       severity: forEachCount > 15 ? 'high' : 'medium',
       location: `${firstForEach ? buildNodeLocation(firstForEach) : "root"} — ${forEachCount} ForEach, ${lazyForEachCount} LazyForEach (ratio: ∞)`,
       description: `组件树中有 ${forEachCount} 个 ForEach 但 0 个 LazyForEach，大量列表全量构建不回收`,
-      suggestion: '将长列表的 ForEach 逐步迁移到 LazyForEach + IDataSource',
+      suggestion: '将长列表的 ForEach 逐步迁移到 Repeat（优先）或 LazyForEach + IDataSource',
       evidence: { forEachCount, lazyForEachCount }
     });
   } else if (forEachCount >= 10 && lazyForEachCount > 0 && forEachCount / lazyForEachCount > 10) {
@@ -801,7 +961,7 @@ function detectForEachRatio(root) {
       severity: 'medium',
       location: `${firstForEach ? buildNodeLocation(firstForEach) : "root"} — ${forEachCount} ForEach, ${lazyForEachCount} LazyForEach (ratio: ${(forEachCount/lazyForEachCount).toFixed(1)}:1)`,
       description: `ForEach 与 LazyForEach 比率 ${(forEachCount/lazyForEachCount).toFixed(1)}:1，大部分列表未用懒加载`,
-      suggestion: '将 ForEach 逐步迁移到 LazyForEach',
+      suggestion: '将 ForEach 逐步迁移到 Repeat（优先）或 LazyForEach',
       evidence: { forEachCount, lazyForEachCount, ratio: forEachCount/lazyForEachCount }
     });
   }
@@ -817,20 +977,58 @@ function detectArkWebExcessive(root) {
     const isOnMainTree = web.raw?.find(l => l.includes('IsOnMainTree: 1'));
     if (!isOnMainTree) detachedWebCount++;
   }
-  if (webNodes.length >= 3) {
+  // 权威口径（内存优化清单）：根据不同机型限制 Web 组件预创建数量，建议离线缓存数量 < 2
+  if (webNodes.length >= 2) {
     findings.push({
       hotspot_type: 'arkweb_excessive',
-      severity: webNodes.length >= 5 ? 'high' : 'medium',
+      severity: webNodes.length >= 5 ? 'high' : (webNodes.length >= 3 ? 'medium' : 'low'),
       location: `${webNodes[0] ? buildNodeLocation(webNodes[0]) : "root"} — ${webNodes.length} Web nodes (${detachedWebCount} detached/pre-rendered)`,
       description: `${webNodes.length} 个 Web 组件存活${detachedWebCount > 0 ? `，其中 ${detachedWebCount} 个脱离主树（预渲染/预热）` : ''}，每个 Web 节点含独立渲染进程，内存开销大`,
-      suggestion: '减少预渲染/预热数量到 1 个；离开页面时释放未使用的 Web 节点；按需创建而非预创建',
+      suggestion: '根据不同机型限制 Web 组件预创建数量（建议离线缓存数量 < 2）；离开页面时释放未使用的 Web 节点；按需创建而非预创建',
       evidence: { webCount: webNodes.length, detachedWebCount }
     });
   }
   return findings;
 }
 
-// ── H-04 dump 侧信号: Tab 动画未禁用（animationDuration=0 或 animationMode!=NO_ANIMATION）──
+// ── H-19: Web 离线组件渲染完成后未设置 onInactive/onActive ──
+// 权威口径（内存优化清单）：WEB 离线组件渲染完成后应设置为 onInactive/onActive。
+// dump 无法直接观测 onInactive/onActive API 调用，以「Web 节点处于不可见上下文（页面隐藏）
+// 或游离（脱离主树预渲染）」为代理信号：渲染完成且当前不可见的 Web 应已 onInactive 降级。
+function detectWebNotSetInactive(root) {
+  const findings = [];
+  const inactiveWebs = [];
+  // 主树：Web 节点自身或任一祖先 VisibleAndActive=0 → 不可见上下文
+  (function walk(node, invisibleCtx) {
+    const selfInvisible = node.facts?.VisibleAndActive === '0';
+    const ctx = invisibleCtx || selfInvisible;
+    if ((node.tag === 'Web' || node.tag === 'web') && ctx) {
+      inactiveWebs.push(node);
+    }
+    for (const c of (node.children || [])) walk(c, ctx);
+  })(root, false);
+  // 游离根（脱离主树）下的 Web：预渲染/预热完成后同样应 onInactive
+  const detachedRoots = root.forest ? root.children.slice(1) : [];
+  for (const det of detachedRoots) {
+    for (const w of findNodesByTag(det, ['Web', 'web'])) inactiveWebs.push(w);
+  }
+  if (inactiveWebs.length > 0) {
+    findings.push({
+      hotspot_type: 'web_not_set_inactive',
+      severity: 'medium',
+      location: `${buildNodeLocation(inactiveWebs[0])} — ${inactiveWebs.length} 个不可见/游离 Web 组件`,
+      description: `${inactiveWebs.length} 个 Web 组件已渲染但处于不可见上下文（页面隐藏或游离预渲染）。WEB 离线组件渲染完成后应设置为 onInactive 释放渲染资源，激活时再 onActive，否则不可见期间持续占用渲染进程内存`,
+      suggestion: 'WEB 离线组件渲染完成后应设置为 onInactive/onActive；配合 WebController 生命周期管理，页面隐藏时主动 onInactive，恢复可见时 onActive',
+      evidence: { webCount: inactiveWebs.length, firstWebVisible: inactiveWebs[0].facts?.VisibleAndActive ?? null, detectionSide: 'dump' }
+    });
+  }
+  return findings;
+}
+
+// ── H-04 dump 侧信号: Tab 滑动动画未关闭 ──
+// 权威口径（内存优化清单）：关闭动画的合规方式有二——animationMode=NO_ANIMATION 或 animationDuration=0，
+// 任一成立即视为已关闭（不报）；仅当 mode 非 NO_ANIMATION 且 duration≠0（动画实际开启）时命中。
+// 旧格式 dump 无 mode 字段时，duration>0 视为动画开启（弱信号）。
 function detectTabsAnimationEnabled(root) {
   const findings = [];
   const tabsNodes = findNodesByTag(root, ['Tabs', 'tabs']);
@@ -838,18 +1036,20 @@ function detectTabsAnimationEnabled(root) {
     const f = tabs.facts || {};
     const animDur = f.animationDuration;
     const animMode = f.animationMode;
-    // 只检测字段存在的情况（新格式 dump），旧 dump 无此字段则跳过
+    const modeStr = animMode !== undefined && animMode !== null ? String(animMode).toUpperCase() : null;
+    const hasDur = animDur !== undefined && animDur !== null;
+    const durNum = hasDur ? Number(animDur) : NaN;
+    // 合规方式一：animationMode=NO_ANIMATION（动画系统完全禁用）
+    if (modeStr && modeStr.includes('NO_ANIMATION')) continue;
+    // 合规方式二：animationDuration=0（时长为零 = 直跳，无滑过中间页）
+    if (hasDur && durNum === 0) continue;
+    // 只检测字段存在的情况（新格式 dump），旧 dump 无 mode 且无 duration 字段则跳过
+    if (!modeStr && !hasDur) continue;
     const issues = [];
-    if (animDur !== undefined && animDur !== null) {
-      if (animDur === '0' || animDur === 0) {
-        issues.push(`animationDuration=${animDur}（动画系统仍激活）`);
-      }
-    }
-    if (animMode !== undefined && animMode !== null) {
-      const modeStr = String(animMode).toUpperCase();
-      if (!modeStr.includes('NO_ANIMATION')) {
-        issues.push(`animationMode=${animMode}（未设为 NO_ANIMATION）`);
-      }
+    if (modeStr) {
+      issues.push(`animationMode=${animMode}（未设为 NO_ANIMATION）`);
+    } else {
+      issues.push(`animationDuration=${animDur}（时长>0，旧格式无 mode 字段）`);
     }
     if (issues.length > 0) {
       const id = f.ID || tabs.uid;
@@ -857,8 +1057,8 @@ function detectTabsAnimationEnabled(root) {
         hotspot_type: 'tabs_animation_midpage',
         severity: 'medium',
         location: `${buildNodeLocation(tabs)} (${issues.join(', ')})`,
-        description: `Tabs 节点动画未完全禁用：${issues.join('；')}。动画切换会滑过中间页签触发冗余加载，增加内存开销`,
-        suggestion: '设置 .animationMode(AnimationMode.NO_ANIMATION) 完全禁用动画，改为直跳模式，避免滑过中间页触发加载',
+        description: `Tabs 节点滑动动画未关闭：${issues.join('；')}。动画切换会滑过中间页签触发冗余加载，增加内存开销`,
+        suggestion: '低端机关闭 Tabs 滑动默认动画：animationMode 设为 NO_ANIMATION 或 animationDuration 设为 0（任一即合规），避免滑过中间页触发加载',
         evidence: { animationDuration: animDur, animationMode: animMode, issues, detectionSide: 'dump' }
       });
     }
@@ -866,7 +1066,7 @@ function detectTabsAnimationEnabled(root) {
   return findings;
 }
 
-// ── H-19: 缓存池清空使能未设置（MemOpt/ReusableMemOpt/RepeatMemOpt）──
+// ── H-18: 缓存池清空使能未设置（MemOpt/ReusableMemOpt/RepeatMemOpt）──
 function detectCachePoolOptNotSet(root) {
   const findings = [];
   // 遍历所有节点，检查缓存池清空使能字段
@@ -881,9 +1081,15 @@ function detectCachePoolOptNotSet(root) {
       }
     }
     if (f.ReusableMemOpt !== undefined) {
-      const val = String(f.ReusableMemOpt).toLowerCase();
-      if (val === 'false' || val === '0' || val === 'disabled' || val === 'off') {
-        issues.push(`ReusableMemOpt=${f.ReusableMemOpt}（Reusable 缓存清空未启用）`);
+      // 仅 @Reusable 自定义组件有 Reusable 缓存池——dump 中 @Reusable 标记的判定特征是
+      // 父节点为 __Recycle__（Recycle 包装器）；未标记 @Reusable 的 JSView 本身无缓存池，
+      // 其 ReusableMemOpt 字段无实际意义，不报（否则误报）
+      const isReusableMarked = !!(node.parent && node.parent.tag === '__Recycle__');
+      if (isReusableMarked) {
+        const val = String(f.ReusableMemOpt).toLowerCase();
+        if (val === 'false' || val === '0' || val === 'disabled' || val === 'off') {
+          issues.push(`ReusableMemOpt=${f.ReusableMemOpt}（@Reusable 组件缓存清空未启用）`);
+        }
       }
     }
     if (f.RepeatMemOpt !== undefined) {
@@ -899,7 +1105,7 @@ function detectCachePoolOptNotSet(root) {
         severity: 'medium',
         location: `${buildNodeLocation(node)} (${issues.join(', ')})`,
         description: `节点缓存池清空使能未设置：${issues.join('；')}。未启用清空会导致缓存池在页面离开后不释放，内存持续占用`,
-        suggestion: '启用缓存池清空使能（MemOpt/ReusableMemOpt/RepeatMemOpt 设为 true），确保页面离开时缓存池被清空释放',
+        suggestion: '退入后台时，滚动列表组件缓存池应该及时释放：启用缓存池清空使能（MemOpt/ReusableMemOpt/RepeatMemOpt 设为 true），确保页面离开时缓存池被清空释放',
         evidence: { tag: node.tag, id, MemOpt: f.MemOpt, ReusableMemOpt: f.ReusableMemOpt, RepeatMemOpt: f.RepeatMemOpt }
       });
     }
@@ -941,6 +1147,7 @@ async function analyzeDump(dumpPath, memoryCsvPath) {
     ...detectCanvasFullsreen(tree.root),
     ...detectImageAnimatorExcessive(tree.root),
     ...detectVideoResident(tree.root),
+    ...detectImageAutoSizeMismatch(tree.root),
     ...detectLargeImages(tree.root, memMap),
     ...detectDetachedCaches(tree.root),
     ...detectNavStackTooDeep(tree.root),
@@ -949,18 +1156,38 @@ async function analyzeDump(dumpPath, memoryCsvPath) {
     ...detectGridSwiperNotLazy(tree.root),
     ...detectDeepTreeDepth(tree.root),
     ...detectHeavyDetachedRoots(tree.root),
-    ...detectImageAutoSizeMismatch(tree.root),
     ...detectForEachRatio(tree.root),
     ...detectArkWebExcessive(tree.root),
+    ...detectWebNotSetInactive(tree.root),
     ...detectTabsAnimationEnabled(tree.root),
     ...detectCachePoolOptNotSet(tree.root),
   ];
 
   // Deduplicate by location+type
+  // large_images_excessive 特殊去重：不同分支（ratio/DMA/系统性计数）可能锚定同一首节点，
+  // 同一锚点（location " — " 前缀）仅保留具体性最高的一条：
+  // ① ratio 分支（evidence.mismatchAutoResizeFalseCount：ratio+autoResize 双维度）
+  // ② detectLargeImages（evidence.largeImageCount：未下采样理论 DMA）
+  // ③ 系统性分支（evidence.autoResizeFalseCount：仅计数维度）
+  // 锚定不同节点的发现视为独立大图问题，并列输出（不做全局仅保留一条）
+  const liSpec = f => {
+    if (!f.evidence) return 0;
+    if (f.evidence.mismatchAutoResizeFalseCount !== undefined) return 2; // ratio 维度
+    if (f.evidence.largeImageCount !== undefined) return 1;               // DMA 维度
+    return 0;                                                             // 计数维度
+  };
+  const liAnchor = f => (f.location || '').split(' — ')[0];
+  const liBest = new Map();
+  for (const f of allFindings) {
+    if (f.hotspot_type !== 'large_images_excessive') continue;
+    const a = liAnchor(f);
+    if (!liBest.has(a) || liSpec(f) > liSpec(liBest.get(a))) liBest.set(a, f);
+  }
   const seen = new Set();
   const findings = allFindings.filter(f => {
     const key = `${f.hotspot_type}|${f.location}`;
     if (seen.has(key)) return false;
+    if (f.hotspot_type === 'large_images_excessive' && f !== liBest.get(liAnchor(f))) return false;
     seen.add(key);
     return true;
   });
@@ -1016,6 +1243,10 @@ if (process.argv[1] && process.argv[1].endsWith('analyze-arkui-dump.mjs')) {
 
   analyzeDump(dumpFile, csvPath).then(result => {
     console.log(JSON.stringify(result, null, 2));
+    // 零热点时在分析完成明确给出结论（stderr 输出，不影响 stdout 的 JSON 可解析性）
+    if (!result.findings || result.findings.length === 0) {
+      console.error('\n✅ 未发现已知故障\n');
+    }
   }).catch(err => {
     console.error('Analysis failed:', err.message);
     process.exit(1);

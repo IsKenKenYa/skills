@@ -1,0 +1,24 @@
+cmake_minimum_required(VERSION 3.4.1)
+project(qos_example)
+
+set(NATIVERENDER_ROOT_PATH ${CMAKE_CURRENT_SOURCE_DIR})
+
+# 添加头文件目录
+include_directories(${NATIVERENDER_ROOT_PATH}
+                    ${NATIVERENDER_ROOT_PATH}/include)
+
+# 创建共享库
+add_library(entry SHARED qos_example.cpp)
+
+# 链接libqos.so库 - QoS接口依赖
+# 注意:libqos.so位于NDK中,已在链接寻址路径,无需额外声明路径
+target_link_libraries(entry PUBLIC libqos.so)
+
+# 添加编译选项
+target_compile_options(entry PRIVATE -Wall -Wextra)
+
+# 输出信息
+message(STATUS "QoS Example Project Configuration")
+message(STATUS "Linking libqos.so for QoS APIs")
+message(STATUS "Required SystemCapability: SystemCapability.Resourceschedule.QoS.Core")
+message(STATUS "Minimum API Version: 12")

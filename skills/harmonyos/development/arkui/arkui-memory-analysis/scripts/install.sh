@@ -26,6 +26,8 @@ SKILL_TARGETS="$HOME/.agents/skills/$SKILL_NAME $HOME/.zcode/skills/$SKILL_NAME"
 
 INSTALLED=0
 for target in $SKILL_TARGETS; do
+  # 升级安装先清空旧副本：cp -r 到已存在的目录会嵌套复制而非覆盖，旧脚本会残留
+  rm -rf "$target"
   mkdir -p "$(dirname "$target")"
   cp -r "$SKILL_SRC" "$target"
   echo "Skill 已安装到: $target"
@@ -49,4 +51,4 @@ echo "  node ~/.agents/skills/$SKILL_NAME/scripts/analyze-arkui-source.mjs <file
 echo ""
 echo "  # 生成报告"
 echo "  node ~/.agents/skills/$SKILL_NAME/scripts/generate-arkui-report.mjs \\"
-echo "    --dump-schema <schema.json> --output report.md"
+echo "    --dump-schema <schema.json> --output-dir <输出目录>"

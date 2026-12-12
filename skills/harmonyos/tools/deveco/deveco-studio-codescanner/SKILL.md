@@ -33,6 +33,8 @@ metadata:
 | ArkTS | HarmonyOS 应用开发语言，对应 homeflow 引擎 |
 | C++ | C++ 源码扫描，对应 cpp-agent（codescanner-cpp）引擎 |
 | compile_commands.json | 编译数据库，cpp-agent 的 `--scope` 输入 |
+| 项目级 compile_commands.json | 覆盖工程内全部 C++ 模块的编译数据库（通常位于项目根层级）；全项目 C++ 扫描的唯一正确输入 |
+| 模块级 compile_commands.json | 仅覆盖单个模块（如 entry）的编译数据库；用作全项目扫描输入会静默漏检其他模块 |
 
 ## 3. Trigger 与 Intent
 
@@ -68,7 +70,7 @@ metadata:
 | `logDir` | 日志目录（`-l/--logPath`，默认 `scanner/logs`） | 用户输入或默认值 |
 | `format` | 输出格式（`-f/--format`，`sarif`/`html`，默认 `sarif`） | 用户输入或默认值 |
 | `ruleConfig` | 规则配置文件（`-c/--config`） | 用户输入 |
-| `compileCommandsDir` | 含 compile_commands.json 的目录（`--compileCommandsDir`） | 用户输入 |
+| `compileCommandsDir` | 含 compile_commands.json 的目录（`--compileCommandsDir`），即 C++ 扫描范围 | 用户输入；未指定时默认按全项目扫描确定，项目级缺失须先与用户确认（见 §4 Step 1.5） |
 | `noCpp` | 关闭 C++ 检查（`--no-cpp`） | 用户输入 |
 | `noArkts` | 关闭 ArkTS 检查（`--no-arkts`） | 用户输入 |
 
@@ -102,19 +104,33 @@ metadata:
 
 | Intent | 路由 |
 |--------|------|
-| `usage` / `run-help` | 读 `references/cli-spec.md`，组装命令，逐参数校验路径存在性；回答末尾**必须附带 Step 2 的 run-help 固定附注**（-c 全量/白名单语义 + 产物与日志位置） |
+| `usage` / `run-help` | 读 `references/cli-spec.md`，组装命令，逐参数校验路径存在性；需扫 C++ 且未指定 `--compileCommandsDir` 时先走 Step 1.5 确定扫描范围；回答末尾**必须附带 Step 2 的 run-help 固定附注**（-c 全量/白名单语义 + 产物与日志位置） |
 | `explain-result` | 解读 `merged.sarif` / `report.html` 中的 ruleId 命中，按级别+规则汇总 → 查规则含义 |
 | `troubleshoot` | 定位日志（`references/error-troubleshooting.md` §日志位置），按错误表匹配 |
 | `rule-info` | 读 `references/rules/index.md`，再按语言进 cpp-rules.md / arkts-rules.md |
 | `output-info` | 读 `references/exit-codes.md` + `references/cli-spec.md` §输出产物 |
 | `tool-availability` | 走 Step 0.5 工具可用性检查 → 引导安装/配置 PATH |
 
+### Step 1.5：确定 C++ 扫描范围（需扫 C++ 且用户未指定 `--compileCommandsDir` 时必做）
+
+用户未指定扫描范围时，**默认目标 = 对整个项目扫描**。CLI 一次只接受一个 `--compileCommandsDir`，其下 compile_commands.json 只分析其中列出的编译单元——**项目级**文件（覆盖工程内全部 C++ 模块）才能支撑全项目扫描，**模块级**文件（只覆盖单个模块）会静默漏检其他模块。按以下顺序处理：
+
+1. **用户已指定**（给出 compile_commands.json 位置，或明确只扫某模块）→ 按用户指定执行，并在命令旁注明实际扫描范围。
+2. **未指定 → 优先定位项目级 compile_commands.json**（项目根层级、覆盖全部 C++ 模块的那份）。找到且有效 → 默认采用执行全项目扫描，并向用户说明覆盖范围。
+3. **项目级缺失**（只找到模块级文件，或完全找不到）→ **禁止擅自代扫**：不得静默挑一份模块级文件顶替全项目扫描，也不得静默省略 `--compileCommandsDir`（整个 C++ 检查会被跳过且仅 `[warn]` 提示）。此时**发起对话**，让用户确认扫描范围：
+   - 说明项目级 compile_commands.json 缺失，列出已找到的模块级文件（及各自覆盖的模块）；
+   - 选项 A（全项目）：先构建/同步工程生成项目级 compile_commands.json（或由用户提供其位置），再扫描；
+   - 选项 B（指定范围）：用某模块的模块级文件只扫该模块（或由用户另行指定目录）；
+   - **经用户确认扫描范围后**再执行或给出最终命令。
+
+> 依据：cpp-agent 只分析 `--compileCommandsDir` 所指 compile_commands.json 列出的编译单元，未覆盖的文件不参与分析（静默漏检）；且不传 `--compileCommandsDir` 时整个 C++ 检查被跳过（`[warn]`）——两种"省事"做法都会让全项目预期落空。详见 `references/cli-spec.md` §3.6。
+
 ### Step 2：输出结论
 
 - 给命令时：完整给出，不要用省略号；标注哪些参数可省略及省略后果。
 - **run-help 固定附注（每次给出扫描命令后必须附带，不可省略）**：
 
-  > 不传 `-c` 即检测全量规则（ArkTS 23 条 + C++ 27 条）；传 `-c` 为白名单语义——仅检测配置中 `skip: false` 的规则，未列出的自动跳过，会收窄检测范围。产物默认 `output/merged.sarif`（`-f html` 另有 `report.html`），日志默认 `scanner/logs/codescanner.log`。
+  > 不传 `-c` 即检测全量规则（ArkTS 23 条 + C++ 27 条）；传 `-c` 为白名单语义——仅检测配置中 `skip: false` 的规则，未列出的自动跳过，会收窄检测范围。产物默认 `output/merged.sarif`（`-f html` 另有 `report.html`），日志默认 `scanner/logs/codescanner.log`。需扫 C++ 时注明本次扫描范围（用户未指定时默认全项目，项目级 compile_commands.json 缺失须先确认，见 Step 1.5）。
 
 - **给 `-c` 规则配置时（结构固定，禁止输出扁平 `rules` 数组）**：必须按 `rules.arkts` / `rules.cpp` 分引擎分组、组名 `ResourceLeak`，每条规则含 `ruleId` / `severity` / `skip` 三字段（完整说明见 `references/cli-spec.md` §3.5）：
 
@@ -147,7 +163,8 @@ metadata:
 **run-help（组装命令）**
 - [ ] 已说明：不传 `-c` 即全量检测（ArkTS 23 + C++ 27），传 `-c` 为白名单语义、会收窄范围
 - [ ] 已提示默认产物（`output/merged.sarif`；`-f html` 另有 `report.html`）与默认日志（`scanner/logs/codescanner.log`）
-- [ ] 需扫 C++ 时，`--compileCommandsDir` 指向含 compile_commands.json 的目录
+- [ ] 需扫 C++ 时，`--compileCommandsDir` 指向含 compile_commands.json 的目录；用户未指定扫描范围时按 Step 1.5 默认全项目处理
+- [ ] 项目级 compile_commands.json 缺失时已发起对话让用户确认扫描范围，经用户确认后才执行/给出最终命令（未擅自用模块级文件顶替全项目扫描，也未静默跳过 C++）
 
 **troubleshoot（排查报错）**
 - [ ] 已按优先级分类：权限 > 路径 > JSON 格式 > 引擎 > 环境 > 工具可用性
@@ -184,6 +201,7 @@ metadata:
 12. **工具可用性前置**：扫描类请求先确认 command line tools 可用（`codescanner -v`）；未安装/未入 PATH 时引导用户给出工具位置或引导下载 [https://developer.huawei.com/consumer/cn/download/command-line-tools-for-hmos](https://developer.huawei.com/consumer/cn/download/command-line-tools-for-hmos) ，不要直接给扫描命令（见 §4 Step 0.5）。
 13. **版本门槛**：仅 **26.0.1 及以上** 的 command line tools 支持 codescanner 扫描；旧版本（< 26.0.1）无 codescanner 扫描功能，指导前必须确认**工具包版本**（部署目录/安装包名中的 26.0.x；`codescanner -v` 仅确认命令可用，其输出 1.0.0 非工具包版本），版本不符引导升级到 26.0.1+（见 §4 Step 0.5）。
 14. **不传 `-c` 即检测全量规则**：不传 `-c/--config` 时引擎使用自带默认规则集（ArkTS 23 条 + C++ 27 条全开）；传 `-c` 时是**白名单**——仅 `skip: false` 规则被检测，未列出的自动补 `skip: true`（收窄范围）。想全量检测→不传 -c；想排除误报→传 -c（格式见 `references/cli-spec.md` §3.5）。
+15. **C++ 扫描范围默认全项目**：用户未指定扫描范围（`--compileCommandsDir`）时默认对整个项目扫描——用覆盖全部 C++ 模块的**项目级** compile_commands.json；项目级文件缺失时必须发起对话、经用户确认扫描范围后再执行，**禁止擅自用模块级 compile_commands.json 顶替**（会静默漏检其他模块）或静默跳过 C++（见 §4 Step 1.5 与 `references/cli-spec.md` §3.6）。
 
 ## 7. 目录结构
 
@@ -201,7 +219,7 @@ deveco-studio-codescanner/
 │       └── arkts-rules.md        # ArkTS 扫描规则说明（提取自 homeflow checkerConfig.json）
 ├── scripts/                      # 辅助脚本目录
 │   ├── extract-rules.js          # 从部署目录提取规则清单（校验/更新 references/rules/*.md）
-│   └── run-eval.js               # 评测集驱动（fixtures 断言，36 项）
+│   └── run-eval.js               # 评测集驱动（fixtures 断言，45 项）
 ├── test-cases/                   # 测试目录（唯一测试目录；检视流水线固定读取）
 │   ├── trigger.md                # 触发验证（门禁执行）
 │   ├── smoke.md                  # Intent 路由冒烟（门禁执行；TC-L3-01 的机器执行版）
@@ -211,8 +229,8 @@ deveco-studio-codescanner/
 │   ├── cases/                    # 分层用例（设计层，按测试层拆分）
 │   │   ├── l1-knowledge.md       # L1 知识准确性（13 用例）
 │   │   ├── l2-tools.md           # L2 知识库工具（1 用例）
-│   │   ├── l3-routing.md         # L3 路由边界与 Slot 提取（人工标注矩阵）
-│   │   ├── l4-eval-completeness.md # L4 评测集完备性（7 用例）
+│   │   ├── l3-routing.md         # L3 路由边界与 Slot 提取（人工标注矩阵，7 用例）
+│   │   ├── l4-eval-completeness.md # L4 评测集完备性（8 用例）
 │   │   ├── l5-e2e.md             # L5 端到端（6 用例）
 │   │   └── l6-cross-platform.md  # L6 跨平台/回归（5 用例）
 │   └── fixtures/                 # 评测样例（compile_commands 三态）
@@ -228,4 +246,5 @@ deveco-studio-codescanner/
 - 规则清单基线：用 `scripts/extract-rules.js <部署根目录> --out <输出目录>` 对新部署重新提取核对（当前基线 26.0.1.272）。
 - 下载链接同步：官方下载链接（command-line-tools-for-hmos）唯一维护于 error-troubleshooting §2.6（description 已精简为触发句、不含 URL），链接变更时同步该处（评测 C9 分别拦截 description 触发句与 §2.6 链接）。
 - 版本门槛同步：最低支持版本当前为 26.0.1（frontmatter 版本门槛句 + Step 0.5 + §2.6 + 约束 13 四处一致）；调整时需同步，评测 C9 用完整句断言拦截。
-- 评测回归：任何 references/*.md、scripts/*.js、fixtures 变更后全量执行 `node scripts/run-eval.js`（当前 36 项断言）。
+- 扫描范围规则同步：C++ 扫描范围默认全项目、项目级 compile_commands.json 缺失须先确认（Step 1.5 + §5 检查清单 + 约束 15 + cli-spec.md §3.6 + examples.md §2.5 + cpp-rules.md 前提多处一致）；调整时需同步，评测 C11 关键词断言拦截。
+- 评测回归：任何 references/*.md、scripts/*.js、fixtures 变更后全量执行 `node scripts/run-eval.js`（当前 45 项断言）。

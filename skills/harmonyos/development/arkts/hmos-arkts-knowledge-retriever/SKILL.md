@@ -1,6 +1,11 @@
 ---
 name: hmos-arkts-knowledge-retriever
-description: Retrieve grounded ArkTS references for pure non-UI ArkTS work and ArkTS API usage. Use this skill whenever the user is writing, reviewing, testing, validating, running, or debugging ArkTS code and the answer should be backed by repository sources such as `docs/ArkTS-Language-Guide/`, `docs/ArkTS-API-Reference/`, the linter-derived `docs/linter/ArkTS_Syntax_Knowledge_From_Linter.md`, and the bundled lightweight lint tool docs `docs/linter/linter-cli.md` plus `linter-cli/` instead of model memory. This skill is especially useful for syntax rules, ArkTS-specific restrictions, API/module/member lookup, common-library usage, lightweight lint workflow lookup, runnable example lookup, snippet validation context, and figuring out which repository section to trust before suggesting code or fixes.
+description: Retrieve grounded ArkTS references for pure non-UI ArkTS work and ArkTS API usage. Use when writing, reviewing, testing, validating, or running ArkTS code, or debugging ArkTS language-level questions, where answers must be backed by local repository sources (language guide, API reference, linter-derived constraints, lint tool docs) instead of model memory, especially for syntax rules, ArkTS-specific restrictions, and API/module lookup. Not for crash log, tombstone, or fault log analysis (SIGSEGV, SEGV_MAPERR, crash stacks, Reason:Signal) — route those to hmos-dfx-analyzer instead of answering from runtime or GC documentation.
+license: MIT
+metadata:
+  author: harmonyos-dev-skills
+  version: "1.0.0"
+compatibility: Requires Python 3 for scripts/search_docs.py; the bundled linter-cli additionally requires Node.js/npm.
 ---
 
 # ArkTS Retrieval Skill
@@ -21,6 +26,7 @@ In the source repository, this skill lives under `skills/arkts-skill/`. This cop
 - Concurrency, runtime, toolchain, migration, and related language-guide sections when the query clearly points there
 - Snippet-level validation metadata derived from the repository's snippet framework
 - Grounded references for pure non-UI `.ets` topics inside this copied package, without assuming external validation tools are present
+- Out of scope: crash, tombstone, and fault log analysis (SIGSEGV, SEGV_MAPERR, crash stacks, `Reason:Signal` lines). Those belong to `hmos-dfx-analyzer`. Do not answer them from `05-Runtime` or GC FAQ docs in this package
 
 ## Required behavior
 
@@ -31,7 +37,9 @@ In the source repository, this skill lives under `skills/arkts-skill/`. This cop
 5. If the task mentions testing, validation, running, or debugging, add command hints as optional next steps rather than automatically executing them.
 6. If the first retrieval pass is weak, broaden to neighboring sections or adjacent categories before answering.
 7. If you still cannot find a grounded reference, say that clearly and name the searches you attempted.
-8. Return concise, useful citations by default:
+8. Never read `references/*.json` directly. They are multi-megabyte machine-generated indexes consumed only by `scripts/search_docs.py`; opening them whole can stall or time out the session. When the script is unavailable or fails, search `docs/` markdown files by text instead.
+9. If the request is crash, tombstone, or fault log analysis (for example a `Reason:Signal SIGSEGV` line or a crash stack), treat it as out of scope: say so and point the user to `hmos-dfx-analyzer` instead of answering from runtime or GC documentation.
+10. Return concise, useful citations by default:
    - file path
    - section path
    - source kind
@@ -40,15 +48,20 @@ In the source repository, this skill lives under `skills/arkts-skill/`. This cop
 
 ## Retrieval workflow
 
-1. Run:
+1. Run the retrieval script first, before any file exploration:
 
 ```bash
 python3 scripts/search_docs.py --query "<user request>"
 ```
 
+Pass the user's question through verbatim, including module-style API questions such as `@arkts.collections 的 Map 有没有 delete 方法`. The script resolves module/class/member sections (for example `arkts-apis-arkts-collections-Map.md > Class (Map) > delete`) in about one second, so exploring `docs/` by hand first is always slower. Do not list, browse, or grep `docs/` before this step returns.
+
+If `python3` or `scripts/search_docs.py` is unavailable or fails, fall back to text search over `docs/` markdown files (search section headings, rule IDs like `arkts-no-var`, or keywords). Never open `references/*.json` to recover: `doc_index.json` is several megabytes and will stall the session.
+
 2. Read the top results.
-3. Open the cited markdown file under `docs/ArkTS-Language-Guide/`, `docs/ArkTS-API-Reference/`, or `docs/linter/` if you need exact wording or more context.
-4. Answer using the result structure below.
+3. Open the cited markdown file under `docs/ArkTS-Language-Guide/`, `docs/ArkTS-API-Reference/`, or `docs/linter/` only for the cited section, and read it bounded: locate the section by heading or `grep -n`, then read a 100-200 line window around it. Several API reference files exceed 100 KB, and reading them whole can stall the session.
+4. If a shell tool is missing (for example `rg` is not installed), do not switch to manual exploration of the docs tree. Retry `python3 scripts/search_docs.py`, or use `grep -n` plus a bounded read of the window it points to.
+5. Answer using the result structure below.
 
 Prefer `grouped_results` when it is present. Treat `results` as the raw flat candidate list kept for compatibility and debugging.
 
@@ -65,6 +78,16 @@ Use this format unless the user wants something else:
 - Guidance: <one or two sentences grounded in the doc>
 - Next step: <optional command hint>
 ```
+
+## Delivery checklist
+
+Before returning results, verify:
+
+- [ ] every cited file path exists under `docs/` in this package
+- [ ] each citation states its source kind (official-guide / openharmony-arkts-api / linter-summary)
+- [ ] verification_level is surfaced when it affects trust (snippet_validated / snippet_present / doc_only)
+- [ ] conclusions stay within what the cited sections actually say
+- [ ] linter-summary results are labeled as linter summary, never presented as official spec text
 
 ## When to expand past the top result
 
@@ -96,12 +119,14 @@ cd linter-cli && node ./bin/linter-cli.js --input /abs/path/file.ets
 
 ## Index assets
 
-This skill relies on:
+These index files are machine-generated inputs for `scripts/search_docs.py`, not reading material. Do not open, grep-browse, or whole-read them:
 
-- `references/doc_index.json`
+- `references/doc_index.json` (multi-megabyte)
 - `references/snippet_index.json`
 - `references/cli_index.json`
 - `references/topic_aliases.json`
+
+If the script cannot run in the current environment, search `docs/` markdown files directly instead of consulting these indexes.
 
 The indexed repository sources are:
 

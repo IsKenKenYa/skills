@@ -3,25 +3,21 @@ import { existsSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 
 import { gzipSync } from 'node:zlib';
 import { randomUUID } from 'node:crypto';
 import { readCorpus } from './corpus_source.js';
-import { defaultCorpus, INDEX_DIR, ROOT, SNAPSHOT_FILE, loadGzipJson } from './storage.js';
+import { defaultCorpus, INDEX_DIR, SNAPSHOT_FILE, loadGzipJson } from './storage.js';
 let sourceInfo;
 let corpus;
 export function clearSnippetCache() { sourceInfo = undefined; corpus = undefined; }
 function snippetSource() {
     if (sourceInfo)
         return sourceInfo;
-    let indexedPath, sha256;
+    let sha256;
     try {
         const meta = JSON.parse(readFileSync(resolve(INDEX_DIR, 'meta.json'), 'utf8'));
-        if (typeof meta.source?.path === 'string' && meta.source.path)
-            indexedPath = meta.source.path;
         if (typeof meta.source?.sha256 === 'string' && meta.source.sha256)
             sha256 = meta.source.sha256;
     }
     catch { }
-    const indexedSource = indexedPath ? resolve(ROOT, indexedPath) : undefined;
-    const path = indexedSource && existsSync(indexedSource) && !process.env.HMOS_CORPUS_PATH
-        ? indexedSource : defaultCorpus();
+    const path = defaultCorpus();
     return sourceInfo = { path, sha256 };
 }
 function safeKey(path) {
@@ -73,15 +69,48 @@ function markdownFor(path) {
     return Object.hasOwn(corpus, key) && typeof corpus[key] === 'string' ? corpus[key] : undefined;
 }
 export function parseFrontmatter(content) {
-    const match = /^---\s*\n(.*?\n)---\s*\n/s.exec(content);
+    const cleaned = content.charCodeAt(0) === 0xFEFF ? content.slice(1) : content;
+    const match = /^---\s*\n(.*?\n)---\s*\n/s.exec(cleaned);
     if (!match)
         return [{}, content];
     const meta = Object.create(null);
-    for (const line of match[1].split('\n')) {
+    const lines = match[1].split('\n');
+    for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
         const split = line.indexOf(':');
         if (split < 0)
             continue;
-        const key = line.slice(0, split).trim(), value = line.slice(split + 1).trim().replace(/^["']+|["']+$/g, '');
+        const key = line.slice(0, split).trim();
+        const rawValue = line.slice(split + 1).trim();
+        let value = rawValue.replace(/^["']+|["']+$/g, '');
+        if (/^[|>][-+]?$/.test(value)) {
+            const style = value[0];
+            const collected = [];
+            let indent = -1;
+            for (let j = i + 1; j < lines.length; j++) {
+                const next = lines[j];
+                if (next.trim() === '') {
+                    collected.push('');
+                    continue;
+                }
+                const leading = next.match(/^\s*/)[0].length;
+                if (leading === 0)
+                    break;
+                if (indent < 0)
+                    indent = leading;
+                if (leading < indent)
+                    break;
+                collected.push(next.slice(indent));
+            }
+            if (collected.length) {
+                i += collected.length;
+                const text = collected.join(style === '|' ? '\n' : ' ').replace(/\n{3,}/g, '\n\n').trim();
+                value = text.split(/\n\s*\n/)[0].trim().replace(/\n/g, ' ').replace(/\s{2,}/g, ' ');
+            }
+            else {
+                value = '';
+            }
+        }
         if (key && value)
             meta[key] = value;
     }

@@ -2,7 +2,7 @@
 
 > 仓库智能检视流水线（hmos-skill-test-runner）识别的固定文件。精简收录源码分析、dump 分析及空输入边界判定。
 
-通用报告判定：有发现时，输出应聚焦相关热点类型、位置、建议与验证，不列出或合并总结未命中类别；整次无明确问题时只简短说明已读范围与限制。
+通用报告判定：有发现时，输出应聚焦相关热点类型、位置、建议与验证，不列出或合并总结未命中类别；整次无明确问题时按 SKILL.md「报告聚焦约束·零命中时」条款执行与判定（FUNC-EMPTY-001 为其具体用例）。
 
 ---
 
@@ -55,8 +55,9 @@ Tabs() {
 
 **验证标准**：
 
-- 识别 Tabs 有 4 个 TabContent 但未设置 cachedMaxCount，命中 `tabs_cache_not_released` 热点类型
-- 建议设置 `.cachedMaxCount(1, TabsCacheMode.CACHE_BOTH_SIDE)` 限制缓存数量
+- 识别 Tabs 有 3 个 TabContent 但未设置 cachedMaxCount，命中 `tabs_cache_not_released` 热点类型
+- 报告聚焦命中的热点；未命中的检查项一律不得罗列——含省略形式的编号集合（如「H-01/03/05/…/19 均无对应信号」同属罗列，禁止）；如需提及仅允许一句概括「其余类别未检出」，**概括句中不得点名任何类别名称**（括号列举类别名等同罗列，禁止）
+- 修复建议须给出完整参数：`.cachedMaxCount(1, TabsCacheMode.CACHE_BOTH_SIDE)`（仅给 `.cachedMaxCount(1)` 视为不完整）
 - 说明不设置时所有已访问页签默认全部缓存不释放
 
 ---
@@ -150,7 +151,7 @@ Tabs() {
 
 #### 输入
 
-以下是一段 ArkUI inspector dump 片段（文本格式），请分析其中是否存在 Tabs 缓存不释放热点：
+以下是一段 ArkUI inspector dump 片段（文本格式），请分析其中是否存在 Tabs 缓存不释放热点（注意：当前可见页为最后一个 TabContent「财经」，其余 3 个已构建不可见页签均在其之前，属已访问缓存范畴）：
 
 ```
 |-> root childSize:1
@@ -165,15 +166,15 @@ Tabs() {
         |-> TabContent childSize:2
           ID: 3
           Depth: 3
-          VisibleAndActive: 1
+          VisibleAndActive: 0
             |-> Column childSize:1
               ID: 4
               Depth: 4
-              VisibleAndActive: 1
+              VisibleAndActive: 0
                 |-> Text childSize:0
                   ID: 5
                   Depth: 5
-                  VisibleAndActive: 1
+                  VisibleAndActive: 0
                   Content: 推荐
         |-> TabContent childSize:2
           ID: 10
@@ -204,15 +205,15 @@ Tabs() {
         |-> TabContent childSize:2
           ID: 30
           Depth: 3
-          VisibleAndActive: 0
+          VisibleAndActive: 1
             |-> Column childSize:1
               ID: 31
               Depth: 4
-              VisibleAndActive: 0
+              VisibleAndActive: 1
                 |-> Text childSize:0
                   ID: 32
                   Depth: 5
-                  VisibleAndActive: 0
+                  VisibleAndActive: 1
                   Content: 财经
 ```
 
@@ -220,8 +221,8 @@ Tabs() {
 
 **验证标准**：
 
-- 识别 4 个 TabContent 同时存活，其中 3 个 VisibleAndActive=0（不可见），命中 `tabs_cache_not_released` 热点类型
-- 说明不可见页签仍缓存不释放，内存持续增长
+- 识别 4 个 TabContent 同时存活，其中 3 个 VisibleAndActive=0（不可见）且已构建，命中 `tabs_cache_not_released` 热点类型
+- 说明不可见页签已构建并常驻缓存、不会被释放，构成结构性内存驻留（静态 dump 快照不要求推断动态增长；本 fixture 内容极轻，结论聚焦结构命中而非绝对内存量）
 - 建议设置 `Tabs.cachedMaxCount(1, TabsCacheMode.CACHE_BOTH_SIDE)`
 
 ---
@@ -256,4 +257,4 @@ struct CleanPage {
 
 - 输出"未发现已知故障"或同等说明，不报错
 - 不虚构内存热点或编造性能问题
-- 简短说明已分析代码范围和限制
+- 无命中时按 SKILL.md「报告聚焦约束·零命中时」条款执行与逐项判定（两行白名单、结论行括注仅限来源数量、两行后立即终止、全部禁令均以该条款为准）；执行输出与该条款任何一处不符即不满足

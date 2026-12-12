@@ -5,7 +5,7 @@ description: 帮助开发者集成、调试和解决 Play Engage SDK 实现问�
 license: Complete terms in LICENSE.txt
 metadata:
   author: Google LLC
-  last-updated: '2026-11-14'
+  last-updated: '2026-11-20'
   keywords:
   - android
   - engage

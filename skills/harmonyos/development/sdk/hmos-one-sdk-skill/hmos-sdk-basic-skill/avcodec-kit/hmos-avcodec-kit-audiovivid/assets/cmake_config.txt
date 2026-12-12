@@ -1,0 +1,16 @@
+target_link_libraries(sample PUBLIC
+    libnative_media_codecbase.so
+    libnative_media_core.so
+    libnative_media_acodec.so
+    libnative_media_avdemuxer.so
+    libnative_media_avsource.so
+)
+
+add_executable(audiovivid_encoder_test
+    assets/audiovivid_encoder.cpp
+    assets/encoder_input_thread.cpp
+)
+
+target_link_libraries(audiovivid_encoder_test
+    ${sample_LINK_LIBRARIES}
+)

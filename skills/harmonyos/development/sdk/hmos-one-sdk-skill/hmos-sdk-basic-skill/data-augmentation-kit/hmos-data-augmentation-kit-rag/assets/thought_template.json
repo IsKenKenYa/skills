@@ -1,0 +1,10 @@
+{
+    "thoughtStart": "开始分析用户的问题，原始问题是: \n{text}\n\n\n解析用户需求流程包括：对问题进行改写分析、提取问题中的关键信息、寻找知识库中的关联信息、总结相关内容生成答复。\n",
+    "thoughtStartCoreference": "\n开始对用户的问题进行改写分析...\n",
+    "thoughtFinishCoreference": "\n问题改写结果为: \n{text}\n",
+    "thoughtStartExtraction": "\n\n接下来对用户问题中的关键信息进行提取和分析...",
+    "thoughtFinishExtraction": "\n用户问题中的关键信息提取结果如下: \n{text}\n信息提取完成...\n",
+    "thoughtStartRetrieval": "\n现在根据提取到的信息对知识库进行检索......",
+    "thoughtFinishRetrieval": "\n\n相关内容检索完成，",
+    "thoughtFinish": "为你总结并生成回复中"
+}

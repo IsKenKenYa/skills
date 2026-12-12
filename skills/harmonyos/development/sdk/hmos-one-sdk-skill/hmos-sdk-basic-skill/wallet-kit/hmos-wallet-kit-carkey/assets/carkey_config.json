@@ -1,0 +1,26 @@
+{
+  "passType": "hwpass.stdcarkey.example.demo",
+  "serialNumber": "CARKEY1234567890",
+  "registerName": "com.example.carapp",
+  "rkeCommands": {
+    "unlock": "UNLOCK_DOOR",
+    "lock": "LOCK_DOOR",
+    "trunk": "OPEN_TRUNK",
+    "alarm": "TRIGGER_ALARM",
+    "locate": "LOCATE_VEHICLE"
+  },
+  "encryptFlag": "0",
+  "directionFlag": "1",
+  "timeout": {
+    "connection": 30,
+    "command": 10,
+    "retry": 3
+  },
+  "bluetooth": {
+    "range": 10,
+    "retryInterval": 500
+  },
+  "apiVersion": "5.0.0",
+  "deviceType": "phone",
+  "debug": false
+}

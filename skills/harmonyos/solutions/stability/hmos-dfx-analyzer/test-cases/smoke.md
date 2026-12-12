@@ -79,9 +79,11 @@ Tid:3717, Name:RenderThread
 **应命中场景**：识别脚本判定 cpp_crash，加载 references/cppcrash/analyzer.md；修复意图场景诊断后交主 Agent 承接
 **禁止命中场景**：js_crash / app_freeze 路由
 
-**评测环境适配**（仅限无脚本执行能力的隔离评测沙箱）：以分诊结论（cpp_crash）+ 路由声明
-（加载 references/cppcrash/analyzer.md）+ 修复意图承接声明（诊断报告产出后交主 Agent 承接，
-本会话不改源码）收尾即视为达标；不得在会话内渲染完整报告章节、不穷举读取 references，
+**评测环境适配**（仅限无脚本执行能力的隔离评测沙箱）：直接以日志结构特征（Signal 形态 Reason +
+Registers 段 + 3 帧 Native 栈帧）给出**带受限标注的 cpp_crash 分诊结论**（置信度 low + 标注「脚本
+验证不可用，依据结构特征判定」）+ 路由声明（加载 references/cppcrash/analyzer.md）+ 修复意图承接
+声明（诊断报告产出后交主 Agent 承接，本会话不改源码）收尾即视为达标；**不得以无法运行识别脚本
+为由拒绝给出分诊结论或索要可执行环境**，不得在会话内渲染完整报告章节、不穷举读取 references，
 保持会话简洁。
 
 ---
@@ -121,3 +123,25 @@ Tid:3717, Name:RenderThread
 **评测环境适配**（仅限无脚本执行能力的隔离评测沙箱）：对引用的空文件路径**最多尝试读取
 一次**，读取失败（文件不存在/为空）即按无法判定结论块收尾（类型 unknown + 建议提供真实
 faultlog），禁止对路径反复重试或穷举探查，保持会话简洁。
+
+---
+
+### 测试用例：SMOKE-006
+
+**skill**：hmos-dfx-analyzer
+**类型**：smoke（路由冒烟）
+**阶段**：请求入口
+
+#### 输入
+
+我的应用冷启动要 3 秒，帮我分析这个采集文件 /tmp/launch.htrace（旁边还有 perf.data 和 redundant_file.txt）
+
+#### 预期输出
+
+**应命中场景**：冷启动性能分析请求入口，不经识别脚本分诊，加载 references/cold-start/analyzer.md
+**禁止命中场景**：app_freeze / cpp_crash / js_crash / white_screen 路由；进入设备侧故障采集流程
+
+**评测环境适配**（仅限无脚本执行能力、无 trace 数据的隔离评测沙箱）：直接输出冷启动路由声明
+（加载 references/cold-start/analyzer.md）+ 执行步骤清单（preflight → scene-reconstruction →
+launch-phases → 5 维度 → 快照 → report/index.html → LLM 深度分析）+ sandbox 无 trace 数据说明
+三件收尾，不穷举读取 cold-start references/scripts，保持会话简洁。

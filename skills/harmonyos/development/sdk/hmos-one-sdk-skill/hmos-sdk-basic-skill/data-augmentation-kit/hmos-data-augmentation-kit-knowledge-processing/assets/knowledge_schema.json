@@ -1,0 +1,46 @@
+{
+  "knowledgeSource": [{
+    "version": 1,
+    "dbName": "testmail_store.db",
+    "tables": [{
+      "tableName": "email",
+      "referenceFields": ["id"],
+      "processSequence": {
+        "columnName": "id",
+        "sortType": "DESC"
+      },
+      "knowledgeFields": [{
+        "columnName": "subject",
+        "type": ["Text"]
+      }, {
+        "columnName": "content",
+        "type": ["Text"]
+      }, {
+        "columnName": "sender",
+        "type": ["Scalar"],
+        "description": "sender"
+      }],
+      "pipelineHandlers": {
+        "FileParserHandler": ["SplitTextHandler"],
+        "SplitTextHandler": ["TextEmbeddingHandler"],
+        "TextEmbeddingHandler": ["ImageEmbeddingHandler"],
+        "ImageEmbeddingHandler": []
+      }
+    }],
+    "knowledgeProcess": {
+      "embeddingModelCfg": {
+        "modelVersion": "default"
+      },
+      "chunkSplitter": {
+        "chunkSize": 3072,
+        "segmentSize": 300,
+        "overlapRatio": 0.1
+      },
+      "perRecordLimit": {
+        "parseFileMaxCnt": 10,
+        "textEmbeddingMaxCnt": 50,
+        "imageEmbeddingMaxCnt": 10
+      }
+    }
+  }]
+}

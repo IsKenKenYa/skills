@@ -150,4 +150,4 @@ arkui-imperative-node/
 - 骨架代码为最小可运行模板，包含创建、build/构造、挂载、NodeContainer 占位容器、dispose 释放四个核心结构，并标注 API 版本要求（基础 API 12+）；开发者需按实际需求填充业务逻辑。
 - 生成代码后必须逐项核对自检规则清单：Critical（C-1~C-7，违反会导致编译错误或 JSCrash，必须修复）与 Warning（W-1~W-4，违反会导致功能异常，建议修复）；核对通过后不再追加防御性建议。
 - 排障输出只报告命中的问题、原因与修复建议，不输出逐类或合并的未命中清单；代码已正确处理某项检查时确认正确性后不追加建议；同一根因只报告一次。
-- 回归与验收材料见 [test-cases/](../test-cases/README.md)：[trigger.md](../test-cases/trigger.md)（3 例）、[smoke.md](../test-cases/smoke.md)（2 例）与 [functional.md](../test-cases/functional.md)（18 例，覆盖骨架生成、排障、池管理、预创建场景与文件输入异常处理）；流水线运行包复制后移除 `test-cases/`，被测模型只读取隔离的 SKILL.md 与 references，不接触参考答案。本仓不归档应用工程、构建记录或设备实测结果，不宣称这些输入已构建或已有功能验证结果。
+- 回归与验收材料见 [test-cases/](../test-cases/README.md)：[trigger.md](../test-cases/trigger.md)（3 例）、[smoke.md](../test-cases/smoke.md)（2 例）与 [functional.md](../test-cases/functional.md)（20 例，覆盖骨架生成、排障、池管理、预创建场景与文件输入异常处理）；流水线运行包复制后移除 `test-cases/`，被测模型只读取隔离的 SKILL.md 与 references，不接触参考答案。本仓不归档应用工程、构建记录或设备实测结果，不宣称这些输入已构建或已有功能验证结果。
